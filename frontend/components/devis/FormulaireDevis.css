@@ -1,0 +1,119 @@
+.nexus-devis-form,
+.nexus-devis-form * {
+  box-sizing: border-box;
+}
+
+.nexus-devis-form {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  overflow-x: hidden;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.nexus-devis-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .nexus-devis-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nexus-devis-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.nexus-devis-field label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.nexus-devis-field input,
+.nexus-devis-field select,
+.nexus-devis-field textarea {
+  width: 100%;
+  max-width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 1rem;
+  background-color: #ffffff;
+}
+
+.nexus-devis-field input:focus-visible,
+.nexus-devis-field select:focus-visible,
+.nexus-devis-field textarea:focus-visible,
+.nexus-devis-submit:focus-visible {
+  outline: 2px solid #0f172a;
+  outline-offset: 2px;
+}
+
+.nexus-devis-field [aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+
+.nexus-devis-error {
+  color: #b91c1c;
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.nexus-devis-fieldset {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+
+.nexus-devis-fieldset legend {
+  font-weight: 700;
+  padding: 0 0.4rem;
+}
+
+.nexus-devis-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.nexus-devis-privacy {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-left: 3px solid #64748b;
+  font-size: 0.875rem;
+}
+
+.nexus-devis-submit {
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 6px;
+  background-color: #0f172a;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.nexus-devis-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.nexus-devis-confirmation {
+  padding: 1.25rem;
+  border: 1px solid #16a34a;
+  background: #f0fdf4;
+  border-radius: 8px;
+}

@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main">
+  <p><strong>Fuseau horaire :</strong> {{ fuseau_horaire }}</p>
+  <p>
+    <strong>État de la mesure :</strong>
+    {% if mesure_activee %}
+      <span style="color:#166534;font-weight:bold;">Activée</span>
+    {% else %}
+      <span style="color:#b45309;font-weight:bold;">Désactivée (aucun nouvel événement enregistré)</span>
+    {% endif %}
+  </p>
+  <p><strong>Total des demandes enregistrées en base :</strong> {{ total_demandes_enregistrees }}</p>
+
+  <div style="margin: 12px 0; padding: 10px 14px; background: #fef3c7; border-left: 4px solid #d97706; color: #78350f;">
+    <strong>Note importante :</strong> {{ avertissement_whatsapp }}
+  </div>
+
+  {% if lignes_mensuelles %}
+    <table style="width:100%; border-collapse:collapse; margin-top: 16px;">
+      <thead>
+        <tr>
+          <th style="text-align:left;padding:8px;border-bottom:2px solid #ccc;">Mois</th>
+          <th style="text-align:right;padding:8px;border-bottom:2px solid #ccc;">Vues fiches expertises</th>
+          <th style="text-align:right;padding:8px;border-bottom:2px solid #ccc;">Vues fiches réalisations</th>
+          <th style="text-align:right;padding:8px;border-bottom:2px solid #ccc;">Vues site (général)</th>
+          <th style="text-align:right;padding:8px;border-bottom:2px solid #ccc;">Demandes confirmées</th>
+          <th style="text-align:right;padding:8px;border-bottom:2px solid #ccc;">Clics WhatsApp</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ligne in lignes_mensuelles %}
+          <tr>
+            <td style="padding:8px;border-bottom:1px solid #eee;">{{ ligne.mois }}</td>
+            <td style="text-align:right;padding:8px;border-bottom:1px solid #eee;">{{ ligne.vues_expertises }}</td>
+            <td style="text-align:right;padding:8px;border-bottom:1px solid #eee;">{{ ligne.vues_realisations }}</td>
+            <td style="text-align:right;padding:8px;border-bottom:1px solid #eee;">{{ ligne.vues_site }}</td>
+            <td style="text-align:right;padding:8px;border-bottom:1px solid #eee;"><strong>{{ ligne.demandes_confirmees }}</strong></td>
+            <td style="text-align:right;padding:8px;border-bottom:1px solid #eee;">{{ ligne.clics_whatsapp }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Aucun événement statistique enregistré pour le moment.</p>
+  {% endif %}
+</div>
+{% endblock %}

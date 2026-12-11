@@ -1,0 +1,403 @@
+{
+  "export_date": "2026-12-02T13:09:09.342138+00:00",
+  "format_version": "1.0",
+  "medias": [
+    {
+      "id": 7,
+      "titre": "demo-campagne-lancement-teranga-fintech",
+      "fichier": "uploads/2026/12/demo-campagne-lancement-teranga-fintech.webp",
+      "fichier_recadre": "",
+      "alt": "Visuel de démonstration pour Campagne de lancement 360° — Teranga Pay (Maquette)",
+      "focal_x": 0.5,
+      "focal_y": 0.5,
+      "largeur": 1200,
+      "hauteur": 800
+    },
+    {
+      "id": 8,
+      "titre": "demo-identite-visuelle-atelier-sine",
+      "fichier": "uploads/2026/12/demo-identite-visuelle-atelier-sine.webp",
+      "fichier_recadre": "",
+      "alt": "Visuel de démonstration pour Identité visuelle & packaging — Atelier Sine (Maquette)",
+      "focal_x": 0.5,
+      "focal_y": 0.5,
+      "largeur": 1200,
+      "hauteur": 800
+    },
+    {
+      "id": 9,
+      "titre": "demo-rapport-annuel-edition-nexus-one",
+      "fichier": "uploads/2026/12/demo-rapport-annuel-edition-nexus-one.webp",
+      "fichier_recadre": "",
+      "alt": "Visuel de démonstration pour Rapport annuel & brochures institutionnelles — Nexus One (Maquette)",
+      "focal_x": 0.5,
+      "focal_y": 0.5,
+      "largeur": 1200,
+      "hauteur": 800
+    },
+    {
+      "id": 10,
+      "titre": "demo-film-institutionnel-port-ndar",
+      "fichier": "uploads/2026/12/demo-film-institutionnel-port-ndar.webp",
+      "fichier_recadre": "",
+      "alt": "Visuel de démonstration pour Film institutionnel — Port de Ndar (Maquette)",
+      "focal_x": 0.5,
+      "focal_y": 0.5,
+      "largeur": 1200,
+      "hauteur": 800
+    },
+    {
+      "id": 11,
+      "titre": "demo-dotation-textile-goodies-salon-dakar",
+      "fichier": "uploads/2026/12/demo-dotation-textile-goodies-salon-dakar.webp",
+      "fichier_recadre": "",
+      "alt": "Visuel de démonstration pour Dotation textile & coffrets — Forum Énergie Dakar (Maquette)",
+      "focal_x": 0.5,
+      "focal_y": 0.5,
+      "largeur": 1200,
+      "hauteur": 800
+    },
+    {
+      "id": 12,
+      "titre": "demo-stand-sur-mesure-fidak-expo",
+      "fichier": "uploads/2026/12/demo-stand-sur-mesure-fidak-expo.webp",
+      "fichier_recadre": "",
+      "alt": "Visuel de démonstration pour Stand modulaire & signalétique — Expo Industrie (Maquette)",
+      "focal_x": 0.5,
+      "focal_y": 0.5,
+      "largeur": 1200,
+      "hauteur": 800
+    }
+  ],
+  "expertises": [
+    {
+      "titre": "Conseil & campagnes 360°",
+      "slug": "conseil-campagnes-360",
+      "resume": "Stratégie de communication globale, plan média multi-canaux et déploiement de campagnes intégrées au Sénégal et en Afrique de l’Ouest.",
+      "livrables": [
+        "Audit et plateforme de marque",
+        "Stratégie et plan de campagne 360°",
+        "Planification média et coordination opérationnelle"
+      ],
+      "est_nexus_one": false,
+      "ordre": 1,
+      "status": "publie",
+      "seo_titre": "Conseil & campagnes 360° | NEXUS Agency",
+      "seo_description": "Accompagnement stratégique et campagnes de communication 360° sur mesure au Sénégal.",
+      "realisation_associee_slug": "campagne-lancement-teranga-fintech"
+    },
+    {
+      "titre": "Création graphique & identité",
+      "slug": "creation-graphique-identite",
+      "resume": "Conception d’identités visuelles fortes, chartes graphiques complètes et supports éditoriaux imprimés ou numériques.",
+      "livrables": [
+        "Logotype et déclinaisons",
+        "Charte graphique complète",
+        "Kit de communication print & digital"
+      ],
+      "est_nexus_one": false,
+      "ordre": 2,
+      "status": "publie",
+      "seo_titre": "Création graphique & identité visuelle | NEXUS Agency",
+      "seo_description": "Design de marque, chartes graphiques et direction artistique par NEXUS Agency.",
+      "realisation_associee_slug": "identite-visuelle-atelier-sine"
+    },
+    {
+      "titre": "Impression & édition (Nexus One)",
+      "slug": "impression-edition",
+      "resume": "Pôle intégré Nexus One pour l’impression offset, numérique, grand format et l’édition corporate avec contrôle qualité rigoureux.",
+      "livrables": [
+        "Brochures, catalogues et rapports annuels",
+        "Supports grand format et PLV",
+        "Finitions spéciales (pelliculage, vernis sélectif, dorure)"
+      ],
+      "est_nexus_one": true,
+      "ordre": 3,
+      "status": "publie",
+      "seo_titre": "Impression & édition Nexus One | NEXUS Agency",
+      "seo_description": "Impression professionnelle petit et grand format au Sénégal avec le pôle Nexus One.",
+      "realisation_associee_slug": "rapport-annuel-edition-nexus-one"
+    },
+    {
+      "titre": "Audiovisuel",
+      "slug": "audiovisuel",
+      "resume": "Production de films institutionnels, spots publicitaires, captations d’événements et contenus vidéo adaptés aux réseaux sociaux.",
+      "livrables": [
+        "Films institutionnels et reportages",
+        "Spots TV, radio et capsules sociales",
+        "Post-production et motion design"
+      ],
+      "est_nexus_one": false,
+      "ordre": 4,
+      "status": "publie",
+      "seo_titre": "Production audiovisuelle | NEXUS Agency",
+      "seo_description": "Réalisation vidéo, motion design et production publicitaire au Sénégal.",
+      "realisation_associee_slug": "film-institutionnel-port-ndar"
+    },
+    {
+      "titre": "Objets publicitaires & textile",
+      "slug": "objets-publicitaires-textile",
+      "resume": "Sourcing et personnalisation de cadeaux d’entreprise, textile professionnel et articles promotionnels durables.",
+      "livrables": [
+        "Textile corporate (polos, t-shirts, casquettes)",
+        "Goodies et coffrets VIP personnalisés",
+        "Marquage sérigraphie, broderie, DTF ou gravure laser"
+      ],
+      "est_nexus_one": false,
+      "ordre": 5,
+      "status": "publie",
+      "seo_titre": "Objets publicitaires & textile | NEXUS Agency",
+      "seo_description": "Personnalisation d’objets publicitaires et de textiles d’entreprise à Dakar.",
+      "realisation_associee_slug": "dotation-textile-goodies-salon-dakar"
+    },
+    {
+      "titre": "Événementiel, stands & signalétique",
+      "slug": "evenementiel-stands-signaletique",
+      "resume": "Scénographie, conception de stands sur mesure, habillage de sites et signalétique intérieure/extérieure.",
+      "livrables": [
+        "Conception et montage de stands d’exposition",
+        "Signalétique corporate et directionnelle",
+        "Logistique événementielle clé en main"
+      ],
+      "est_nexus_one": false,
+      "ordre": 6,
+      "status": "publie",
+      "seo_titre": "Événementiel, stands & signalétique | NEXUS Agency",
+      "seo_description": "Stands sur mesure, signalétique et organisation d’événements professionnels au Sénégal.",
+      "realisation_associee_slug": "stand-sur-mesure-fidak-expo"
+    }
+  ],
+  "realisations": [
+    {
+      "titre": "Campagne de lancement 360° — Teranga Pay (Maquette)",
+      "slug": "campagne-lancement-teranga-fintech",
+      "status": "publie",
+      "est_maquette": true,
+      "expertises": [
+        "conseil-campagnes-360",
+        "creation-graphique-identite"
+      ],
+      "contexte": "Projet de démonstration illustrant le lancement d’une solution de paiement mobile fictive au Sénégal.",
+      "mission": "Définir le positionnement, déployer l’identité visuelle et orchestrer une campagne multicanale Dakar et régions.",
+      "livrables": [
+        "Plateforme de marque",
+        "Affichage urbain",
+        "Kit réseaux sociaux"
+      ],
+      "credits": "NEXUS Agency (contenu fictif de démonstration)",
+      "client": "Teranga Pay (Fictif)",
+      "autorisation_citation": true,
+      "seo_titre": "Campagne de lancement 360° — Teranga Pay (Maquette)",
+      "seo_description": "Projet de démonstration illustrant le lancement d’une solution de paiement mobile fictive au Sénégal.",
+      "image_partage_id": 7,
+      "published_at": "2026-12-01T22:27:17.625873+00:00",
+      "visuels": [
+        {
+          "ordre": 1,
+          "media_id": 7,
+          "legende": "Aperçu — Campagne de lancement 360° — Teranga Pay (Maquette)"
+        }
+      ],
+      "videos": []
+    },
+    {
+      "titre": "Identité visuelle & packaging — Atelier Sine (Maquette)",
+      "slug": "identite-visuelle-atelier-sine",
+      "status": "publie",
+      "est_maquette": true,
+      "expertises": [
+        "creation-graphique-identite"
+      ],
+      "contexte": "Projet fictif d’une marque agroalimentaire sénégalaise souhaitant moderniser son image.",
+      "mission": "Refonte complète du logo, création de la charte graphique et conception d’emballages.",
+      "livrables": [
+        "Logotype",
+        "Charte graphique",
+        "Gamme packaging"
+      ],
+      "credits": "NEXUS Agency (contenu fictif de démonstration)",
+      "client": "Atelier Sine (Fictif)",
+      "autorisation_citation": true,
+      "seo_titre": "Identité visuelle & packaging — Atelier Sine (Maquette)",
+      "seo_description": "Projet fictif d’une marque agroalimentaire sénégalaise souhaitant moderniser son image.",
+      "image_partage_id": 8,
+      "published_at": "2026-12-01T22:27:17.752359+00:00",
+      "visuels": [
+        {
+          "ordre": 1,
+          "media_id": 8,
+          "legende": "Aperçu — Identité visuelle & packaging — Atelier Sine (Maquette)"
+        }
+      ],
+      "videos": []
+    },
+    {
+      "titre": "Rapport annuel & brochures institutionnelles — Nexus One (Maquette)",
+      "slug": "rapport-annuel-edition-nexus-one",
+      "status": "publie",
+      "est_maquette": true,
+      "expertises": [
+        "creation-graphique-identite",
+        "impression-edition"
+      ],
+      "contexte": "Démonstration du savoir-faire Nexus One sur les tirages institutionnels haute finition.",
+      "mission": "Mise en page, impression offset 500 exemplaires et finition vernis sélectif.",
+      "livrables": [
+        "Rapport annuel 64 pages",
+        "Brochures A5",
+        "Pochettes à rabats"
+      ],
+      "credits": "Pôle Nexus One (contenu fictif de démonstration)",
+      "client": "Groupe Horizon Atlantique (Fictif)",
+      "autorisation_citation": true,
+      "seo_titre": "Rapport annuel & brochures institutionnelles — Nexus One (Maquette)",
+      "seo_description": "Démonstration du savoir-faire Nexus One sur les tirages institutionnels haute finition.",
+      "image_partage_id": 9,
+      "published_at": "2026-12-01T22:27:17.849722+00:00",
+      "visuels": [
+        {
+          "ordre": 1,
+          "media_id": 9,
+          "legende": "Aperçu — Rapport annuel & brochures institutionnelles — Nexus One (Maquette)"
+        }
+      ],
+      "videos": []
+    },
+    {
+      "titre": "Film institutionnel — Port de Ndar (Maquette)",
+      "slug": "film-institutionnel-port-ndar",
+      "status": "publie",
+      "est_maquette": true,
+      "expertises": [
+        "audiovisuel"
+      ],
+      "contexte": "Projet de démonstration audiovisuelle mettant en valeur une infrastructure logistique fictive.",
+      "mission": "Écriture du scénario, tournage multi-caméras, prises de vue drone et montage.",
+      "livrables": [
+        "Film 3 min HD",
+        "Teaser 45 sec",
+        "Capsules sociales"
+      ],
+      "credits": "Studio Audiovisuel NEXUS (contenu fictif)",
+      "client": "Logistique Ndar (Fictif)",
+      "autorisation_citation": true,
+      "seo_titre": "Film institutionnel — Port de Ndar (Maquette)",
+      "seo_description": "Projet de démonstration audiovisuelle mettant en valeur une infrastructure logistique fictive.",
+      "image_partage_id": 10,
+      "published_at": "2026-12-01T22:27:17.993374+00:00",
+      "visuels": [
+        {
+          "ordre": 1,
+          "media_id": 10,
+          "legende": "Aperçu — Film institutionnel — Port de Ndar (Maquette)"
+        }
+      ],
+      "videos": []
+    },
+    {
+      "titre": "Dotation textile & coffrets — Forum Énergie Dakar (Maquette)",
+      "slug": "dotation-textile-goodies-salon-dakar",
+      "status": "publie",
+      "est_maquette": true,
+      "expertises": [
+        "objets-publicitaires-textile"
+      ],
+      "contexte": "Exemple de dotation complète pour un forum professionnel fictif à Dakar.",
+      "mission": "Sourcing textile brodé, carnets personnalisés et stylos gravés dans des délais courts.",
+      "livrables": [
+        "300 polos brodés",
+        "300 coffrets conférenciers",
+        "Badges personnalisés"
+      ],
+      "credits": "NEXUS Agency (contenu fictif de démonstration)",
+      "client": "Forum Énergie (Fictif)",
+      "autorisation_citation": true,
+      "seo_titre": "Dotation textile & coffrets — Forum Énergie Dakar (Maquette)",
+      "seo_description": "Exemple de dotation complète pour un forum professionnel fictif à Dakar.",
+      "image_partage_id": 11,
+      "published_at": "2026-12-01T22:27:18.247551+00:00",
+      "visuels": [
+        {
+          "ordre": 1,
+          "media_id": 11,
+          "legende": "Aperçu — Dotation textile & coffrets — Forum Énergie Dakar (Maquette)"
+        }
+      ],
+      "videos": []
+    },
+    {
+      "titre": "Stand modulaire & signalétique — Expo Industrie (Maquette)",
+      "slug": "stand-sur-mesure-fidak-expo",
+      "status": "publie",
+      "est_maquette": true,
+      "expertises": [
+        "impression-edition",
+        "evenementiel-stands-signaletique"
+      ],
+      "contexte": "Projet de démonstration d’aménagement d’espace d’exposition de 36 m².",
+      "mission": "Conception 3D, fabrication du stand, signalétique lumineuse et installation sur site.",
+      "livrables": [
+        "Plans 3D",
+        "Structure stand 36 m²",
+        "Totems signalétiques"
+      ],
+      "credits": "NEXUS Agency (contenu fictif de démonstration)",
+      "client": "Expo Industrie Sénégal (Fictif)",
+      "autorisation_citation": true,
+      "seo_titre": "Stand modulaire & signalétique — Expo Industrie (Maquette)",
+      "seo_description": "Projet de démonstration d’aménagement d’espace d’exposition de 36 m².",
+      "image_partage_id": 12,
+      "published_at": "2026-12-01T22:27:18.370895+00:00",
+      "visuels": [
+        {
+          "ordre": 1,
+          "media_id": 12,
+          "legende": "Aperçu — Stand modulaire & signalétique — Expo Industrie (Maquette)"
+        }
+      ],
+      "videos": []
+    }
+  ],
+  "reglages": {
+    "accueil": {
+      "presentation": "NEXUS Agency est une agence sénégalaise de communication 360° alliant conseil stratégique, création, impression Nexus One, audiovisuel, objets publicitaires et événementiel.",
+      "projet_mis_en_image_slug": "campagne-lancement-teranga-fintech",
+      "realisations_choisies_slugs": [
+        "rapport-annuel-edition-nexus-one",
+        "identite-visuelle-atelier-sine",
+        "campagne-lancement-teranga-fintech"
+      ]
+    },
+    "agence": {
+      "presentation": "Agence sénégalaise de communication 360° au service des marques et institutions.",
+      "ancrage_senegal": "Présence opérationnelle à Dakar et déploiement sur l'ensemble du territoire sénégalais.",
+      "etapes_brief_livraison": [
+        {
+          "titre": "1. Brief & écoute",
+          "description": "Analyse du besoin, des objectifs et des contraintes de délai."
+        },
+        {
+          "titre": "2. Conception & conseil",
+          "description": "Proposition créative, technique et budgétaire structurée."
+        },
+        {
+          "titre": "3. Production & contrôle",
+          "description": "Fabrication, tournage ou développement avec suivi qualité."
+        },
+        {
+          "titre": "4. Livraison & déploiement",
+          "description": "Installation, remise des livrables et bilan."
+        }
+      ],
+      "signature": "We create and connect."
+    },
+    "site": {
+      "numero_whatsapp": "À VALIDER PAR NEXUS",
+      "email_public": "À VALIDER PAR NEXUS",
+      "message_whatsapp": "Bonjour NEXUS Agency, je souhaite échanger au sujet d’un projet.",
+      "texte_confidentialite": "À VALIDER PAR NEXUS",
+      "duree_conservation": "À VALIDER PAR NEXUS",
+      "mesure_activee": false
+    }
+  }
+}
