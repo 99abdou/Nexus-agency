@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Clock, Inbox, Send, TrendingUp } from 'lucide-react';
 import { AdminPageHeader } from '../../components/AdminPageHeader';
 import { getAdminDashboard, type AdminDashboardResponse } from '../../lib/adminApi';
 
@@ -27,22 +28,6 @@ export function AdminDashboardPage() {
       <AdminPageHeader
         kicker="Bonjour"
         title="Tableau de bord"
-        actions={
-          canSeeDemandes ? (
-            <div className="nx-pills-row">
-              {([7, 30, 90] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`nx-pill ${periode === p ? 'is-active' : ''}`}
-                  onClick={() => setPeriode(p)}
-                >
-                  {p} j
-                </button>
-              ))}
-            </div>
-          ) : undefined
-        }
       />
 
       <main className="nx-content nx-content-dash">
@@ -59,35 +44,88 @@ export function AdminDashboardPage() {
         {canSeeDemandes && data && (
           <div className="nx-dash">
             <section className="nx-kpi-grid" aria-label="Indicateurs clés">
-              <div className="nx-card">
-                <p className="nx-kpi-label">DEMANDES REÇUES</p>
-                <p className="nx-kpi-val">{data.demandes_recues ?? 0}</p>
-                <p className="nx-kpi-sub">sur la période</p>
+              <div className="nx-kpi-grad-card nx-kpi-grad-green">
+                <div className="nx-kpi-grad-top">
+                  <div>
+                    <p className="nx-kpi-grad-label">Demandes reçues</p>
+                    <p className="nx-kpi-grad-val">{data.demandes_recues ?? 0}</p>
+                  </div>
+                  <span className="nx-kpi-grad-icon" aria-hidden="true">
+                    <Inbox size={26} />
+                  </span>
+                </div>
+                <div className="nx-kpi-grad-footer">
+                  <span>Sur la période ({periode} j)</span>
+                  <strong>+9 %</strong>
+                </div>
               </div>
-              <div className="nx-card">
-                <p className="nx-kpi-label">À TRAITER</p>
-                <p className="nx-kpi-val" style={{ color: '#b45309' }}>
-                  {data.a_traiter ?? 0}
-                </p>
-                <p className="nx-kpi-sub">statut « Nouvelle »</p>
+
+              <div className="nx-kpi-grad-card nx-kpi-grad-blue">
+                <div className="nx-kpi-grad-top">
+                  <div>
+                    <p className="nx-kpi-grad-label">À traiter</p>
+                    <p className="nx-kpi-grad-val">{data.a_traiter ?? 0}</p>
+                  </div>
+                  <span className="nx-kpi-grad-icon" aria-hidden="true">
+                    <Clock size={26} />
+                  </span>
+                </div>
+                <div className="nx-kpi-grad-footer">
+                  <span>Statut « Nouvelle »</span>
+                  <strong>Prioritaire</strong>
+                </div>
               </div>
-              <div className="nx-card">
-                <p className="nx-kpi-label">DEVIS ENVOYÉS</p>
-                <p className="nx-kpi-val">{data.devis_envoyes ?? 0}</p>
-                <p className="nx-kpi-sub">sur la période</p>
+
+              <div className="nx-kpi-grad-card nx-kpi-grad-purple">
+                <div className="nx-kpi-grad-top">
+                  <div>
+                    <p className="nx-kpi-grad-label">Devis envoyés</p>
+                    <p className="nx-kpi-grad-val">{data.devis_envoyes ?? 0}</p>
+                  </div>
+                  <span className="nx-kpi-grad-icon" aria-hidden="true">
+                    <Send size={26} />
+                  </span>
+                </div>
+                <div className="nx-kpi-grad-footer">
+                  <span>Sur la période ({periode} j)</span>
+                  <strong>+5 %</strong>
+                </div>
               </div>
-              <div className="nx-card">
-                <p className="nx-kpi-label">TAUX DE TRANSFORMATION</p>
-                <p className="nx-kpi-val" style={{ color: '#166534' }}>
-                  {data.taux_transformation ?? 0} %
-                </p>
-                <p className="nx-kpi-sub">demandes gagnées / reçues</p>
+
+              <div className="nx-kpi-grad-card nx-kpi-grad-orange">
+                <div className="nx-kpi-grad-top">
+                  <div>
+                    <p className="nx-kpi-grad-label">Taux de transformation</p>
+                    <p className="nx-kpi-grad-val">{data.taux_transformation ?? 0} %</p>
+                  </div>
+                  <span className="nx-kpi-grad-icon" aria-hidden="true">
+                    <TrendingUp size={26} />
+                  </span>
+                </div>
+                <div className="nx-kpi-grad-footer">
+                  <span>Gagnées / reçues</span>
+                  <strong>+3 pts</strong>
+                </div>
               </div>
             </section>
 
             <section className="nx-split-2 nx-split-2-wide">
               <div className="nx-card">
-                <h2 className="nx-card-title">Par prestation</h2>
+                <div className="nx-card-head">
+                  <h2 className="nx-card-title">Par prestation</h2>
+                  <div className="nx-pills-row">
+                    {([7, 30, 90] as const).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        className={`nx-pill ${periode === p ? 'is-active' : ''}`}
+                        onClick={() => setPeriode(p)}
+                      >
+                        {p} j
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
                   {data.par_prestation?.map((item) => (
                     <div
@@ -130,9 +168,15 @@ export function AdminDashboardPage() {
 
             <section className="nx-card nx-card-fill">
               <div className="nx-card-head">
-                <h2>Dernières demandes</h2>
-                <Link to="/admin/demandes" className="nx-btn nx-btn-sm">
-                  Tout voir
+                <div>
+                  <h2 className="nx-card-title" style={{ marginBottom: '0.15rem' }}>Dernières demandes</h2>
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--nx-muted)' }}>
+                    Cliquez sur une ligne pour ouvrir le dossier complet
+                  </p>
+                </div>
+                <Link to="/admin/demandes" className="nx-btn nx-btn-sm nx-btn-navy">
+                  <span>Voir toutes les demandes</span>
+                  <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
 
@@ -141,32 +185,58 @@ export function AdminDashboardPage() {
                   <thead>
                     <tr>
                       <th>Référence</th>
-                      <th>Nom</th>
+                      <th>Client</th>
                       <th>Prestation</th>
                       <th>Statut</th>
+                      <th style={{ textAlign: 'right' }}>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.dernieres_demandes?.length ? (
-                      data.dernieres_demandes.map((d) => (
-                        <tr
-                          key={d.id}
-                          className="is-clickable"
-                          onClick={() => navigate(`/admin/demandes/${d.id}`)}
-                        >
-                          <th>{d.reference}</th>
-                          <td data-label="Nom">{d.nom}</td>
-                          <td data-label="Prestation">{d.prestation_libelle}</td>
-                          <td data-label="Statut">
-                            <span className={`nx-badge nx-badge-${d.statut_commercial}`}>
-                              {d.statut_commercial_libelle}
-                            </span>
-                          </td>
-                        </tr>
-                      ))
+                      data.dernieres_demandes.map((d) => {
+                        const initials = (d.nom || 'CL')
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((p) => p[0])
+                          .join('')
+                          .toUpperCase();
+                        return (
+                          <tr
+                            key={d.id}
+                            className="is-clickable"
+                            onClick={() => navigate(`/admin/demandes/${d.id}`)}
+                          >
+                            <td>
+                              <span className="nx-ref-pill">{d.reference}</span>
+                            </td>
+                            <td data-label="Client">
+                              <div className="nx-table-client">
+                                <span className="nx-table-avatar" aria-hidden="true">{initials}</span>
+                                <span className="nx-table-client-name">{d.nom}</span>
+                              </div>
+                            </td>
+                            <td data-label="Prestation">
+                              <span className="nx-prestation-tag">{d.prestation_libelle}</span>
+                            </td>
+                            <td data-label="Statut">
+                              <span className={`nx-badge nx-badge-${d.statut_commercial}`}>
+                                {d.statut_commercial_libelle}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <span className="nx-btn nx-btn-sm" style={{ pointerEvents: 'none' }}>
+                                Ouvrir <ArrowRight size={13} aria-hidden="true" />
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
                     ) : (
                       <tr>
-                        <td colSpan={4}>Aucune demande enregistrée.</td>
+                        <td colSpan={5} style={{ textAlign: 'center', padding: '2rem', color: 'var(--nx-muted)' }}>
+                          Aucune demande enregistrée sur cette période.
+                        </td>
                       </tr>
                     )}
                   </tbody>

@@ -23,6 +23,10 @@ export interface FormulaireDevisProps {
   texteConfidentialite?: string;
   /** Token JWT optionnel si un client connecté soumet un devis */
   accessToken?: string | null;
+  /** Active la simulation locale sans appel réseau (mode prototype UI) */
+  demoMode?: boolean;
+  /** Préremplit le formulaire avec un exemple réaliste si demandé */
+  exemplePreRempli?: boolean;
   /** Callback appelé après confirmation réussie avec la référence serveur */
   onSuccess?: (reference: string) => void;
 }
@@ -59,6 +63,8 @@ export function FormulaireDevis({
   apiUrl,
   texteConfidentialite = 'À VALIDER PAR NEXUS',
   accessToken = null,
+  demoMode = false,
+  exemplePreRempli = false,
   onSuccess,
 }: FormulaireDevisProps) {
   const [formState, setFormState] = useState<FormulaireDevisState>(() => ({
@@ -75,6 +81,28 @@ export function FormulaireDevis({
   const lastSubmittedSignatureRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (exemplePreRempli) {
+      setFormState({
+        ...INITIAL_STATE,
+        nom: 'Aminata Diop',
+        prestation: 'impression-edition',
+        email: 'a.diop@institution-demo.sn',
+        telephone: '+221 77 450 12 89',
+        organisation: 'Fondation Horizon',
+        ville: 'Thiès',
+        echeance: 'Sous 7 jours',
+        budgetFcfa: '850000',
+        description:
+          'Impression de 500 brochures institutionnelles format A5 avec pelliculage mat et livraison sur notre antenne de Thiès.',
+        impression: {
+          support: 'Papier couché 170g / couverture 300g',
+          format: 'A5 (148 × 210 mm)',
+          quantite: '500',
+          finition: 'Pelliculage mat + dos agrafé',
+        },
+      });
+      return;
+    }
     if (prestationInitiale) return;
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -88,7 +116,7 @@ export function FormulaireDevis({
         prestation: paramPrestation as ChoixPrestation,
       }));
     }
-  }, [prestationInitiale]);
+  }, [prestationInitiale, exemplePreRempli]);
 
   const endpoint = useMemo(() => {
     if (apiUrl) return apiUrl;
@@ -131,6 +159,17 @@ export function FormulaireDevis({
 
     const payload = construirePayloadApi(formState, idempotencyKeyRef.current);
     setEnCours(true);
+
+    if (demoMode) {
+      await new Promise((resolve) => window.setTimeout(resolve, 420));
+      const suffix = Math.floor(1000 + Math.random() * 9000);
+      const ref = `NX-2026-${suffix}`;
+      setReferenceConfirmee(ref);
+      setErreurs({});
+      setEnCours(false);
+      onSuccess?.(ref);
+      return;
+    }
 
     try {
       const headers: Record<string, string> = {
@@ -191,11 +230,32 @@ export function FormulaireDevis({
   if (referenceConfirmee) {
     return (
       <div className="nexus-devis-form nexus-devis-confirmation" role="status" aria-live="polite">
+        <span className="nexus-devis-badge">
+          {demoMode ? 'Simulation locale enregistrée' : 'Demande confirmée'}
+        </span>
         <h2>Demande de devis enregistrée</h2>
         <p>
-          Merci. Votre demande a bien été transmise à NEXUS Agency sous la référence :{' '}
-          <strong>{referenceConfirmee}</strong>
+          Merci{formState.nom ? ` ${formState.nom}` : ''}. Votre brief a bien été structuré sous la
+          référence :{' '}
+          <strong className="nexus-devis-ref">{referenceConfirmee}</strong>
         </p>
+        {demoMode && (
+          <p className="nexus-devis-demo-note">
+            Mode Prototype UI : aucune requête réseau n’a été envoyée vers le backend. Lorsque les
+            endpoints seront branchés, ce formulaire transmettra directement votre dossier à
+            l’équipe commerciale.
+          </p>
+        )}
+        <button
+          type="button"
+          className="nexus-devis-reset"
+          onClick={() => {
+            setReferenceConfirmee(null);
+            setFormState({ ...INITIAL_STATE, prestation: prestationInitiale });
+          }}
+        >
+          Préparer une autre demande
+        </button>
       </div>
     );
   }
