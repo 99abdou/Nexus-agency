@@ -4,6 +4,7 @@ import { AdminLayout, PublicLayout } from './components/Layout';
 import { getAdminSession, type UserRole } from './lib/auth';
 import { ClientLoginPage, ClientRegisterPage, MonEspacePage } from './pages/ClientAuthPages';
 import {
+  AgencePage,
   DevisPage,
   ExpertiseDetailPage,
   ExpertisesPage,
@@ -48,6 +49,7 @@ export function App() {
         {/* Site public + espace client */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/agence" element={<AgencePage />} />
           <Route path="/expertises" element={<ExpertisesPage />} />
           <Route path="/expertises/:slug" element={<ExpertiseDetailPage />} />
           <Route path="/realisations" element={<RealisationsPage />} />

@@ -1,29 +1,1168 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Clock,
+  Layers,
+  MapPin,
+  Printer,
+  Sparkles,
+  ZoomIn,
+} from 'lucide-react';
+import FormulaireDevis from '../../components/devis/FormulaireDevis';
+import {
+  AnimatedCounter,
+  ClientsMarquee,
+  CopyButton,
+  LightboxModal,
+  MediaCover,
+  Reveal,
+  WhatsAppCta,
+  pad2,
+  useReglages,
+  type LightboxImage,
+} from '../components/SiteChrome';
+import { NexusLogo3D } from '../components/NexusLogo3D';
+import {
+  CHIFFRES_CLES,
+  COFFRETS_GALERIE,
+  EXPERTISES_PROTOTYPE,
+  MARQUEE_ITEMS,
+  REALISATIONS_PROTOTYPE,
+  type RealisationPrototype,
+} from '../data/prototypeData';
+import type { RealisationResume } from '../../lib/types';
+
+const BESOINS = [
+  {
+    titre: 'Institution ou ONG',
+    texte:
+      'Évaluez notre capacité à décliner une campagne sur plusieurs supports et à organiser son déploiement partout au Sénégal.',
+    to: '/realisations',
+    cta: 'Voir les campagnes',
+  },
+  {
+    titre: 'Entreprise ou marque',
+    texte:
+      'Identifiez une prestation, consultez une réalisation comparable et transmettez votre brief au pôle dédié.',
+    to: '/expertises',
+    cta: 'Parcourir les expertises',
+  },
+  {
+    titre: 'Organisateur ou éditeur',
+    texte:
+      'Précisez un lieu, une échéance, un tirage Nexus One ou des quantités selon la nature de votre événement.',
+    to: '/devis',
+    cta: 'Préparer ma demande',
+  },
+];
+
+function WorkCard({ item }: { item: RealisationResume | RealisationPrototype }) {
+  const full = item as RealisationPrototype;
+  return (
+    <Link className="nx-work-card" to={`/realisations/${item.slug}`}>
+      <div className="nx-work-thumb">
+        <MediaCover media={item.image_partage} />
+      </div>
+      <div className="nx-work-body">
+        <div className="nx-work-meta">
+          <span className="nx-chip">{full.categorie_label || (item.est_maquette ? 'Maquette' : 'Réalisation')}</span>
+          {full.lieu && <span className="nx-mono-tag" style={{ color: 'var(--nx-muted)' }}>{full.lieu}</span>}
+        </div>
+        <h3>{item.titre}</h3>
+        {full.impact && <p className="nx-work-impact">{full.impact}</p>}
+      </div>
+    </Link>
+  );
+}
 
 export function HomePage() {
-  return <main />;
+  const reglages = useReglages();
+  const heroRef = useRef<HTMLElement | null>(null);
+  const studioPreviewRef = useRef<HTMLElement | null>(null);
+  const [activeExpSlug, setActiveExpSlug] = useState(EXPERTISES_PROTOTYPE[0].slug);
+  const [spotlight, setSpotlight] = useState({ x: 65, y: 35, active: false });
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.from('.nx-hero-cover-img', {
+          scale: 1.09,
+          opacity: 0.4,
+          duration: 1.35,
+          ease: 'power2.out',
+        });
+
+        gsap.to('.nx-hero-cover-img', {
+          yPercent: 12,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: hero,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        tl.from('.nx-hero-copy > *', {
+          y: 28,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.09,
+          clearProps: 'transform,opacity',
+        }).from(
+          '.nx-hero-visual',
+          {
+            scale: 0.94,
+            y: 18,
+            duration: 0.75,
+            clearProps: 'transform',
+          },
+          '-=0.55',
+        );
+      }, hero);
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
+  }, []);
+
+  useEffect(() => {
+    const preview = studioPreviewRef.current;
+    if (!preview) return;
+
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          preview,
+          { opacity: 0.35, y: 12 },
+          { opacity: 1, y: 0, duration: 0.38, ease: 'power2.out', clearProps: 'transform,opacity' },
+        );
+      }, preview);
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
+  }, [activeExpSlug]);
+
+  const activeExp =
+    EXPERTISES_PROTOTYPE.find((e) => e.slug === activeExpSlug) ?? EXPERTISES_PROTOTYPE[0];
+  const nexusOne = EXPERTISES_PROTOTYPE.find((e) => e.est_nexus_one);
+  const choisies = REALISATIONS_PROTOTYPE.slice(0, 3);
+
+  const coffretsImages: LightboxImage[] = useMemo(
+    () =>
+      COFFRETS_GALERIE.map((c) => ({
+        url: c.img,
+        alt: `${c.titre} — ${c.tag}`,
+        caption: `${c.titre} · Gamme ${c.tag} personnalisable par gravure laser ou marquage UV`,
+      })),
+    [],
+  );
+
+  const handleHeroPointer = (e: React.PointerEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setSpotlight({ x, y, active: true });
+  };
+
+  return (
+    <main id="contenu">
+      {/* HERO 3D INTERACTIF */}
+      <section
+        ref={heroRef}
+        className="nx-hero-stage"
+        onPointerMove={handleHeroPointer}
+        onPointerLeave={() => setSpotlight((s) => ({ ...s, active: false }))}
+      >
+        <div className="nx-hero-cover" aria-hidden="true">
+          <img
+            className="nx-hero-cover-img"
+            src="/media/hero-cover.jpg"
+            alt=""
+            loading="eager"
+            fetchPriority="high"
+          />
+        </div>
+        <div className="nx-hero-grid-bg" aria-hidden="true" />
+        <div
+          className="nx-hero-spotlight"
+          aria-hidden="true"
+          style={{
+            left: `${spotlight.x}%`,
+            top: `${spotlight.y}%`,
+            opacity: spotlight.active ? 1 : 0.45,
+          }}
+        />
+
+        <div className="nx-container nx-hero-layout">
+          <div className="nx-hero-copy">
+            <p className="nx-kicker">
+              <span className="nx-kicker-dot" aria-hidden="true" />
+              <span>Agence de communication 360° · Dakar, Sénégal</span>
+            </p>
+            <h1 className="nx-display">
+              Nous concevons, produisons et{' '}
+              <span className="nx-hero-accent">déployons vos campagnes.</span>
+            </h1>
+            <p className="nx-lead">{reglages.accueil.presentation}</p>
+            <div className="nx-hero-actions">
+              <Link className="nx-cta nx-cta-amber" to="/realisations">
+                <span>Voir nos réalisations</span>
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </Link>
+              <Link className="nx-cta nx-cta-ghost" to="/devis">
+                <span>Demander un devis</span>
+              </Link>
+            </div>
+            <div className="nx-hero-pills">
+              <span className="nx-hero-pill">Conseil 360°</span>
+              <span className="nx-hero-pill">Identité & Digital</span>
+              <span className="nx-hero-pill">Impression Nexus One</span>
+              <span className="nx-hero-pill">Objets & Textile</span>
+              <span className="nx-hero-pill">Événementiel & Stands</span>
+            </div>
+          </div>
+
+          <div className="nx-hero-visual">
+            <NexusLogo3D />
+          </div>
+        </div>
+      </section>
+
+      {/* RUBAN MARQUEE */}
+      <div className="nx-marquee" aria-hidden="true">
+        <div className="nx-marquee-track">
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((label, idx) => (
+            <span className="nx-marquee-item" key={`${label}-${idx}`}>
+              <span>{label}</span>
+              <span className="nx-marquee-sep" />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* 01 · L'AGENCE & CHIFFRES CLES */}
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">01 · L’agence</p>
+            <div className="nx-split nx-split-agence">
+              <h2 className="nx-section-title">
+                Une agence, toute la chaîne de communication.
+              </h2>
+              <div>
+                <p className="nx-prose" style={{ marginBottom: '1rem' }}>
+                  {reglages.agence.presentation}
+                </p>
+                <Link className="nx-link-arrow" to="/agence">
+                  <span>Découvrir notre méthode et notre ancrage</span>
+                  <ArrowRight size={17} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+
+          <div className="nx-stats-grid">
+            {CHIFFRES_CLES.map((stat, idx) => (
+              <Reveal key={stat.label} delay={idx * 70} className="nx-stat-card">
+                <AnimatedCounter
+                  value={stat.valeur}
+                  prefix={stat.prefixe}
+                  suffix={stat.suffixe}
+                />
+                <p className="nx-stat-label">{stat.label}</p>
+                <p className="nx-stat-detail">{stat.detail}</p>
+              </Reveal>
+            ))}
+          </div>
+
+          <Reveal delay={140}>
+            <ClientsMarquee />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* 02 · STUDIO INTERACTIF DES 6 EXPERTISES */}
+      <section className="nx-band nx-band-dark">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">02 · Expertises</p>
+            <div className="nx-split nx-split-agence">
+              <h2 className="nx-section-title">Six pôles intégrés, un seul interlocuteur.</h2>
+              <p className="nx-prose">
+                Sélectionnez une discipline pour explorer les livrables, les délais indicatifs et un
+                exemple de production réalisée par nos équipes.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="nx-studio-grid">
+            <div className="nx-studio-list" role="tablist" aria-label="Pôles d'expertise NEXUS">
+              {EXPERTISES_PROTOTYPE.map((exp, i) => {
+                const isActive = exp.slug === activeExp.slug;
+                return (
+                  <button
+                    key={exp.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={['nx-studio-tab', isActive ? 'is-active' : ''].filter(Boolean).join(' ')}
+                    onClick={() => setActiveExpSlug(exp.slug)}
+                  >
+                    <span className="nx-studio-num">{pad2(i + 1)}</span>
+                    <span className="nx-studio-tab-title">
+                      {exp.titre}
+                    </span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <article ref={studioPreviewRef} className="nx-studio-preview" key={activeExp.slug} role="tabpanel">
+              <div className="nx-studio-media">
+                <MediaCover media={activeExp.visuel_principal} eager />
+              </div>
+              <div className="nx-studio-body">
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span className="nx-chip">
+                    {activeExp.est_nexus_one ? 'Pôle intégré Nexus One' : `Pôle ${pad2(activeExp.ordre)}`}
+                  </span>
+                  <span className="nx-mono-tag" style={{ color: 'rgba(255,255,255,0.72)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Clock size={14} aria-hidden="true" />
+                    {activeExp.delai_moyen}
+                  </span>
+                </div>
+                <h3 style={{ margin: 0, fontFamily: 'var(--nx-font-display)', fontSize: '1.85rem' }}>
+                  {activeExp.accroche}
+                </h3>
+                <p className="nx-prose">{activeExp.resume}</p>
+                <ul className="nx-studio-bullets">
+                  {activeExp.livrables.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+                <div className="nx-hero-actions" style={{ marginTop: '0.5rem' }}>
+                  <Link className="nx-cta nx-cta-amber nx-cta-sm" to={`/devis?prestation=${activeExp.slug}`}>
+                    <span>Chiffrer ce besoin</span>
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </Link>
+                  <Link className="nx-cta nx-cta-outline-light nx-cta-sm" to={`/expertises/${activeExp.slug}`}>
+                    <span>Voir la fiche complète</span>
+                  </Link>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      {/* 03 · PAR BESOIN */}
+      <section className="nx-band nx-band-white">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">03 · Par besoin</p>
+            <h2 className="nx-section-title">Un parcours adapté à votre organisation.</h2>
+          </Reveal>
+          <div className="nx-cards-3">
+            {BESOINS.map((b, idx) => (
+              <Reveal key={b.titre} delay={idx * 90}>
+                <Link className="nx-need" to={b.to}>
+                  <span className="nx-chip">Parcours {pad2(idx + 1)}</span>
+                  <h3>{b.titre}</h3>
+                  <p>{b.texte}</p>
+                  <span className="nx-link-arrow">
+                    <span>{b.cta}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 04 · REALISATIONS PHARES */}
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">04 · Réalisations</p>
+            <div className="nx-split nx-split-agence">
+              <h2 className="nx-section-title">Projets déployés sur le terrain.</h2>
+              <Link className="nx-link-arrow" to="/realisations">
+                <span>Explorer toutes les réalisations ({REALISATIONS_PROTOTYPE.length})</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </div>
+          </Reveal>
+
+          <div className="nx-work-grid">
+            {choisies.map((item, idx) => (
+              <Reveal key={item.slug} delay={idx * 90}>
+                <WorkCard item={item} />
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 05 · NEXUS ONE & COFFRETS VIP */}
+      {nexusOne && (
+        <section className="nx-band nx-band-dark">
+          <div className="nx-container">
+            <Reveal>
+              <div className="nx-one-banner">
+                <div>
+                  <p className="nx-section-index" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <Printer size={15} aria-hidden="true" />
+                    <span>Pôle impression rapide · Nexus One</span>
+                  </p>
+                  <h2 className="nx-section-title">
+                    Offset Man Roland, grand format & finitions prestige.
+                  </h2>
+                  <p className="nx-prose" style={{ marginTop: '1rem' }}>
+                    {nexusOne.resume}
+                  </p>
+                  <div className="nx-hero-actions">
+                    <Link className="nx-cta nx-cta-amber" to={`/devis?prestation=${nexusOne.slug}`}>
+                      <span>Préparer une demande de tirage</span>
+                      <ArrowUpRight size={17} aria-hidden="true" />
+                    </Link>
+                    <Link className="nx-cta nx-cta-outline-light" to={`/expertises/${nexusOne.slug}`}>
+                      <span>Découvrir Nexus One</span>
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="nx-one-gallery">
+                  <div className="nx-one-photo">
+                    <img src="/media/imprimerie-man-roland.png" alt="Presse offset Man Roland" loading="lazy" />
+                  </div>
+                  <div className="nx-one-photo">
+                    <img src="/media/imprimerie-sac-dore.png" alt="Sacs luxe finition dorée" loading="lazy" />
+                  </div>
+                  <div className="nx-one-photo">
+                    <img src="/media/imprimerie-pliage.png" alt="Ligne de pliage et façonnage" loading="lazy" />
+                  </div>
+                  <div className="nx-one-photo">
+                    <img src="/media/imprimerie-calendrier.png" alt="Calendriers institutionnels" loading="lazy" />
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+
+            <Reveal delay={120}>
+              <div style={{ marginTop: '3.25rem' }}>
+                <div className="nx-split nx-split-agence">
+                  <div>
+                    <p className="nx-section-index">Dotations & Coffrets VIP</p>
+                    <h3 className="nx-section-title" style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.25rem)' }}>
+                      Cliquez sur un modèle pour l’inspecter en détail.
+                    </h3>
+                  </div>
+                  <Link className="nx-link-arrow" to="/devis?prestation=objets-publicitaires-textile">
+                    <span>Commander des coffrets personnalisés</span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="nx-coffrets-rail">
+                  {COFFRETS_GALERIE.map((c, idx) => (
+                    <button
+                      type="button"
+                      key={c.titre}
+                      className="nx-coffret-tile"
+                      onClick={() => setLightboxIdx(idx)}
+                      aria-label={`Voir ${c.titre} en plein écran`}
+                    >
+                      <img src={c.img} alt={c.titre} loading="lazy" />
+                      <div className="nx-coffret-tile-meta">
+                        <strong>{c.titre}</strong>
+                        <span>Gamme {c.tag}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      {/* CTA FINAL */}
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">Un projet en tête ?</p>
+            <div className="nx-split nx-split-cta">
+              <h2 className="nx-section-title">Parlons de votre prochain déploiement.</h2>
+              <div>
+                <p className="nx-prose">
+                  Décrivez votre besoin via le formulaire structuré (avec simulation de confirmation
+                  instantanée) ou ouvrez directement un échange WhatsApp.
+                </p>
+                <div className="nx-hero-actions">
+                  <Link className="nx-cta nx-cta-navy" to="/devis">
+                    <span>Demander un devis</span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </Link>
+                  <WhatsAppCta reglages={reglages} className="nx-cta nx-cta-outline-dark" />
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <LightboxModal
+        images={coffretsImages}
+        index={lightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+        onChangeIndex={(next) => setLightboxIdx(next)}
+      />
+    </main>
+  );
+}
+
+export function AgencePage() {
+  const reglages = useReglages();
+  const etapes = reglages.agence.etapes_brief_livraison;
+
+  return (
+    <main id="contenu">
+      <header className="nx-page-hero">
+        <div className="nx-container">
+          <p className="nx-kicker">
+            <span className="nx-kicker-dot" aria-hidden="true" />
+            <span>L’agence</span>
+          </p>
+          <h1 className="nx-display">{reglages.agence.signature}</h1>
+          <p className="nx-lead">{reglages.agence.presentation}</p>
+        </div>
+      </header>
+
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">01 · Ancrage au Sénégal</p>
+            <div className="nx-split nx-split-agence">
+              <h2 className="nx-section-title">Une équipe d’ici, pour des projets d’ici.</h2>
+              <p className="nx-prose">{reglages.agence.ancrage_senegal}</p>
+            </div>
+            <ClientsMarquee compact />
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="nx-band nx-band-white">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">02 · Notre méthode</p>
+            <h2 className="nx-section-title">Du brief à la livraison sur site.</h2>
+          </Reveal>
+          <div className="nx-steps">
+            {etapes.map((etape, i) => (
+              <Reveal key={etape.titre} delay={i * 75} className="nx-step">
+                <span className="nx-chip">Étape {pad2(i + 1)}</span>
+                <strong>{etape.titre}</strong>
+                <p>{etape.description}</p>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="nx-band nx-band-dark">
+        <div className="nx-container">
+          <Reveal>
+            <h2 className="nx-section-title">Parlons de votre prochain projet.</h2>
+            <p className="nx-prose" style={{ marginTop: '0.85rem', maxWidth: '58ch' }}>
+              Décrivez votre besoin, même si les quantités ne sont pas encore figées : nous vous
+              aidons à cadrer le dispositif et les délais.
+            </p>
+            <div className="nx-hero-actions">
+              <Link className="nx-cta nx-cta-amber" to="/devis">
+                <span>Demander un devis</span>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+              <Link className="nx-cta nx-cta-ghost" to="/realisations">
+                <span>Voir nos réalisations</span>
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export function ExpertisesPage() {
-  return <main />;
+  return (
+    <main id="contenu">
+      <header className="nx-page-hero">
+        <div className="nx-container">
+          <p className="nx-kicker">
+            <span className="nx-kicker-dot" aria-hidden="true" />
+            <span>Expertises</span>
+          </p>
+          <h1 className="nx-display">Six expertises, un seul interlocuteur.</h1>
+          <p className="nx-lead">
+            Conseil, création, impression Nexus One, audiovisuel, objets et événementiel : explorez
+            chaque pôle, ses livrables et ses réalisations associées.
+          </p>
+        </div>
+      </header>
+
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <div className="nx-work-grid">
+            {EXPERTISES_PROTOTYPE.map((exp, i) => (
+              <Reveal key={exp.slug} delay={i * 75}>
+                <Link className="nx-work-card" to={`/expertises/${exp.slug}`}>
+                  <div className="nx-work-thumb">
+                    <MediaCover media={exp.visuel_principal} />
+                  </div>
+                  <div className="nx-work-body">
+                    <div className="nx-work-meta">
+                      <span className="nx-chip">Pôle {pad2(i + 1)}</span>
+                      <span className="nx-mono-tag" style={{ color: 'var(--nx-muted)' }}>
+                        {exp.delai_moyen}
+                      </span>
+                    </div>
+                    <h3>{exp.titre}</h3>
+                    <p className="nx-prose" style={{ fontSize: '0.92rem' }}>
+                      {exp.resume}
+                    </p>
+                    <span className="nx-link-arrow" style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
+                      <span>Explorer les livrables</span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </span>
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export function ExpertiseDetailPage() {
-  return <main />;
+  const { slug = '' } = useParams();
+  const reglages = useReglages();
+  const expertise = EXPERTISES_PROTOTYPE.find((e) => e.slug === slug) ?? null;
+
+  if (!expertise) {
+    return (
+      <main id="contenu" className="nx-page-hero">
+        <div className="nx-container">
+          <h1 className="nx-display">Expertise introuvable.</h1>
+          <div className="nx-hero-actions">
+            <Link className="nx-cta nx-cta-amber" to="/expertises">
+              Toutes les expertises
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const index = Math.max(0, EXPERTISES_PROTOTYPE.findIndex((e) => e.slug === expertise.slug));
+  const associee = REALISATIONS_PROTOTYPE.find(
+    (r) => r.slug === expertise.realisation_associee?.slug,
+  );
+
+  return (
+    <main id="contenu">
+      <header className="nx-page-hero">
+        <div className="nx-container">
+          <p className="nx-kicker">
+            <span className="nx-kicker-dot" aria-hidden="true" />
+            <span>
+              Expertise {pad2(index + 1)} sur {pad2(EXPERTISES_PROTOTYPE.length)} · Délai indicatif :{' '}
+              {expertise.delai_moyen}
+            </span>
+          </p>
+          <h1 className="nx-display">{expertise.titre}</h1>
+          <p className="nx-lead">{expertise.resume}</p>
+          <div className="nx-hero-actions">
+            <Link className="nx-cta nx-cta-amber" to={`/devis?prestation=${expertise.slug}`}>
+              <span>Demander un devis pour ce pôle</span>
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+            <WhatsAppCta
+              reglages={reglages}
+              cible={{ cible_type: 'expertise', cible_slug: expertise.slug }}
+            />
+          </div>
+        </div>
+      </header>
+
+      <section className="nx-band nx-band-white">
+        <div className="nx-container">
+          <Reveal>
+            <p className="nx-section-index">Livrables possibles</p>
+            <h2 className="nx-section-title">{expertise.accroche}</h2>
+            <ul className="nx-livrables" style={{ marginTop: '1.75rem' }}>
+              {expertise.livrables.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </Reveal>
+
+          {expertise.est_nexus_one && (
+            <Reveal delay={90}>
+              <div className="nx-one-banner" style={{ marginTop: '2.5rem', color: 'var(--nx-white)' }}>
+                <div>
+                  <p className="nx-section-index">Offre d’impression rapide</p>
+                  <h3 className="nx-section-title">Nexus One Express</h3>
+                  <p className="nx-prose" style={{ marginTop: '0.75rem' }}>
+                    Besoin d’un tirage urgent ? Indiquez votre support, format, quantité et finition :
+                    nos équipes calibrent la production sur presses offset ou numériques.
+                  </p>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                  <Link className="nx-cta nx-cta-amber" to={`/devis?prestation=${expertise.slug}`}>
+                    <span>Préparer une demande de tirage</span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </Reveal>
+          )}
+        </div>
+      </section>
+
+      {associee && (
+        <section className="nx-band nx-band-paper">
+          <div className="nx-container">
+            <Reveal>
+              <p className="nx-section-index">Réalisation associée</p>
+              <div className="nx-work-grid" style={{ gridTemplateColumns: 'minmax(0, 440px)' }}>
+                <WorkCard item={associee} />
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
+      <section className="nx-band nx-band-dark">
+        <div className="nx-container">
+          <p className="nx-section-index">Autres pôles d’expertise</p>
+          <div className="nx-studio-list" style={{ marginTop: '1.25rem' }}>
+            {EXPERTISES_PROTOTYPE.map((e, i) => (
+              <Link
+                key={e.slug}
+                to={`/expertises/${e.slug}`}
+                className={['nx-studio-tab', e.slug === expertise.slug ? 'is-active' : '']
+                  .filter(Boolean)
+                  .join(' ')}
+                style={{ textDecoration: 'none' }}
+              >
+                <span className="nx-studio-num">{pad2(i + 1)}</span>
+                <span className="nx-studio-tab-title">{e.titre}</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export function RealisationsPage() {
-  return <main />;
+  const [filtre, setFiltre] = useState('');
+
+  const visible = filtre
+    ? REALISATIONS_PROTOTYPE.filter((r) => r.expertises.some((e) => e.slug === filtre))
+    : REALISATIONS_PROTOTYPE;
+
+  return (
+    <main id="contenu">
+      <header className="nx-page-hero">
+        <div className="nx-container">
+          <p className="nx-kicker">
+            <span className="nx-kicker-dot" aria-hidden="true" />
+            <span>Réalisations</span>
+          </p>
+          <h1 className="nx-display">Ce que nous savons concevoir, produire et déployer.</h1>
+          <p className="nx-lead">
+            Filtrez par pôle d’expertise pour explorer les déploiements, impressions Nexus One,
+            coffrets VIP et dispositifs événementiels.
+          </p>
+        </div>
+      </header>
+
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <div className="nx-filters" role="group" aria-label="Filtrer les réalisations par expertise">
+            <button
+              type="button"
+              className={`nx-filter ${filtre === '' ? 'is-on' : ''}`}
+              onClick={() => setFiltre('')}
+            >
+              Toutes ({REALISATIONS_PROTOTYPE.length})
+            </button>
+            {EXPERTISES_PROTOTYPE.map((e) => (
+              <button
+                type="button"
+                key={e.slug}
+                className={`nx-filter ${filtre === e.slug ? 'is-on' : ''}`}
+                onClick={() => setFiltre(e.slug)}
+              >
+                {e.titre}
+              </button>
+            ))}
+          </div>
+
+          <p className="nx-prose" style={{ marginBottom: '0.5rem' }}>
+            {visible.length} réalisation{visible.length > 1 ? 's' : ''} affichée
+            {visible.length > 1 ? 's' : ''}.
+          </p>
+
+          <div className="nx-work-grid">
+            {visible.map((item, idx) => (
+              <Reveal key={`${filtre}-${item.slug}`} delay={idx * 65}>
+                <WorkCard item={item} />
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="nx-band nx-band-dark">
+        <div className="nx-container">
+          <Reveal>
+            <h2 className="nx-section-title">Un projet comparable au vôtre ?</h2>
+            <p className="nx-prose" style={{ marginTop: '0.85rem' }}>
+              Ouvrez directement un brief prérempli depuis n’importe quelle étude de cas.
+            </p>
+            <div className="nx-hero-actions">
+              <Link className="nx-cta nx-cta-amber" to="/devis">
+                <span>Demander un devis</span>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export function RealisationDetailPage() {
-  return <main />;
+  const { slug = '' } = useParams();
+  const reglages = useReglages();
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const item = REALISATIONS_PROTOTYPE.find((r) => r.slug === slug) ?? null;
+
+  if (!item) {
+    return (
+      <main id="contenu" className="nx-page-hero">
+        <div className="nx-container">
+          <h1 className="nx-display">Réalisation introuvable.</h1>
+          <div className="nx-hero-actions">
+            <Link className="nx-cta nx-cta-amber" to="/realisations">
+              Toutes les réalisations
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const prestation = item.expertises[0]?.slug;
+  const lightboxImages: LightboxImage[] = item.visuels.map((v) => ({
+    url: v.media.url,
+    alt: v.media.alt,
+    caption: v.legende,
+  }));
+
+  return (
+    <main id="contenu">
+      <header className="nx-page-hero">
+        <div className="nx-container">
+          <p className="nx-kicker">
+            <span className="nx-kicker-dot" aria-hidden="true" />
+            <span>
+              {item.categorie_label} · {item.annee}
+            </span>
+          </p>
+          <h1 className="nx-display">{item.titre}</h1>
+          <div className="nx-hero-actions" style={{ marginTop: '1.25rem' }}>
+            {item.expertises.map((e) => (
+              <Link className="nx-pill-tag" key={e.slug} to={`/expertises/${e.slug}`}>
+                {e.titre}
+              </Link>
+            ))}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', marginTop: '1.35rem', color: 'rgba(255,255,255,0.8)', fontSize: '0.92rem' }}>
+            {item.autorisation_citation && item.client && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Layers size={15} color="#f9a818" aria-hidden="true" />
+                Client : {item.client}
+              </span>
+            )}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <MapPin size={15} color="#f9a818" aria-hidden="true" />
+              {item.lieu}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <p className="nx-section-index">Galerie du projet (cliquez pour agrandir)</p>
+          <div className="nx-gallery">
+            {item.visuels.map((v, idx) => (
+              <figure
+                className="nx-gallery-item"
+                key={`${v.ordre}-${v.legende}`}
+                onClick={() => setLightboxIdx(idx)}
+                tabIndex={0}
+                role="button"
+                aria-label={`Agrandir : ${v.legende}`}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setLightboxIdx(idx);
+                  }
+                }}
+              >
+                <div style={{ position: 'relative' }}>
+                  <MediaCover media={v.media} eager={idx === 0} />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      right: '0.75rem',
+                      bottom: '0.75rem',
+                      width: 34,
+                      height: 34,
+                      borderRadius: '50%',
+                      background: 'rgba(15,28,54,0.82)',
+                      color: '#fff',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                    aria-hidden="true"
+                  >
+                    <ZoomIn size={16} />
+                  </span>
+                </div>
+                {v.legende && <figcaption>{v.legende}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="nx-band nx-band-white">
+        <div className="nx-container">
+          <div className="nx-split nx-split-agence">
+            <Reveal>
+              <p className="nx-section-index">Contexte</p>
+              <p className="nx-prose">{item.contexte}</p>
+            </Reveal>
+            <Reveal delay={90}>
+              <p className="nx-section-index">Mission de NEXUS</p>
+              <p className="nx-prose">{item.mission}</p>
+            </Reveal>
+          </div>
+
+          <Reveal delay={140}>
+            <p className="nx-section-index" style={{ marginTop: '2.5rem' }}>
+              Livrables réalisés
+            </p>
+            <ul className="nx-livrables">
+              {item.livrables.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+            {item.credits && (
+              <p className="nx-prose" style={{ marginTop: '1.25rem', fontSize: '0.9rem' }}>
+                Crédits : {item.credits}
+              </p>
+            )}
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <Reveal>
+            <h2 className="nx-section-title">Un projet comparable au vôtre ?</h2>
+            <p className="nx-prose" style={{ marginTop: '0.75rem' }}>
+              Votre brief sera prérempli avec l’expertise principale de ce projet.
+            </p>
+            <div className="nx-hero-actions">
+              <Link
+                className="nx-cta nx-cta-navy"
+                to={prestation ? `/devis?prestation=${prestation}` : '/devis'}
+              >
+                <span>Demander un projet similaire</span>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+              <CopyButton text={typeof window !== 'undefined' ? window.location.href : ''} />
+              <WhatsAppCta
+                reglages={reglages}
+                className="nx-cta nx-cta-outline-dark"
+                cible={{ cible_type: 'realisation', cible_slug: item.slug }}
+              />
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <LightboxModal
+        images={lightboxImages}
+        index={lightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+        onChangeIndex={(next) => setLightboxIdx(next)}
+      />
+    </main>
+  );
 }
 
 export function DevisPage() {
-  return <main />;
+  const reglages = useReglages();
+  const [params] = useSearchParams();
+  const [forcerExemple, setForcerExemple] = useState(params.get('exemple') === '1');
+
+  return (
+    <main id="contenu">
+      <header className="nx-page-hero">
+        <div className="nx-container">
+          <p className="nx-kicker">
+            <span className="nx-kicker-dot" aria-hidden="true" />
+            <span>Contact et devis · Simulation prototype</span>
+          </p>
+          <h1 className="nx-display">Décrivez votre besoin, nous préparons votre devis.</h1>
+          <p className="nx-lead">
+            Une commande d’imprimerie urgente Nexus One ou un brief de campagne 360° : le
+            formulaire s’adapte dynamiquement à votre prestation (aucun appel backend actif).
+          </p>
+        </div>
+      </header>
+
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container nx-contact">
+          <div className="nx-form-card">
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                marginBottom: '1.35rem',
+                paddingBottom: '1rem',
+                borderBottom: '1px solid var(--nx-border-light)',
+              }}
+            >
+              <span className="nx-chip">
+                <Sparkles size={13} aria-hidden="true" />
+                Simulation locale active
+              </span>
+              <button
+                type="button"
+                className="nx-filter"
+                onClick={() => setForcerExemple(true)}
+              >
+                Préremplir un exemple (500 brochures A5)
+              </button>
+            </div>
+
+            <FormulaireDevis
+              demoMode
+              exemplePreRempli={forcerExemple}
+              texteConfidentialite={reglages.site.texte_confidentialite}
+            />
+          </div>
+
+          <aside className="nx-aside-box">
+            <h2>Écrire directement</h2>
+            <p>
+              Ouvrez WhatsApp avec un message prérempli, modifiable avant envoi, ou scannez le QR
+              code depuis votre téléphone.
+            </p>
+            <pre>{reglages.site.message_whatsapp}</pre>
+            <div className="nx-hero-actions" style={{ marginTop: '0.5rem' }}>
+              <WhatsAppCta reglages={reglages} />
+            </div>
+
+            <div className="nx-qr-box">
+              <img src="/media/whatsapp-qr.png" alt="QR Code WhatsApp NEXUS Agency" />
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.92rem' }}>
+                  Accès rapide WhatsApp
+                </strong>
+                <span style={{ fontSize: '0.82rem', color: 'var(--nx-muted)' }}>
+                  {reglages.site.numero_whatsapp}
+                </span>
+              </div>
+            </div>
+
+            <p style={{ marginTop: '1.25rem' }}>
+              Par e-mail :{' '}
+              <a href={`mailto:${reglages.site.email_public}`} style={{ color: 'var(--nx-amber)' }}>
+                {reglages.site.email_public}
+              </a>
+            </p>
+
+            <h2 style={{ marginTop: '1.5rem' }}>Et après l’envoi ?</h2>
+            <p>
+              Une référence unique est générée immédiatement. Une fois les endpoints branchés, le
+              dossier est routé vers l’équipe commerciale et vous recevez un retour chiffré sous 48h.
+            </p>
+          </aside>
+        </div>
+      </section>
+    </main>
+  );
 }
 
 export function PreviewPage() {
-  return <main />;
+  const { type = '', slug = '' } = useParams();
+  const expertise =
+    type === 'expertises' || type === 'expertise'
+      ? EXPERTISES_PROTOTYPE.find((e) => e.slug === slug) ?? EXPERTISES_PROTOTYPE[0]
+      : null;
+  const realisation =
+    !expertise ? REALISATIONS_PROTOTYPE.find((r) => r.slug === slug) ?? REALISATIONS_PROTOTYPE[0] : null;
+
+  return (
+    <main id="contenu">
+      <header className="nx-page-hero">
+        <div className="nx-container">
+          <p className="nx-kicker">Prévisualisation prototype hors ligne</p>
+          <h1 className="nx-display">{expertise?.titre || realisation?.titre}</h1>
+          <p className="nx-lead">{expertise?.resume || realisation?.mission}</p>
+        </div>
+      </header>
+      <section className="nx-band nx-band-paper">
+        <div className="nx-container">
+          <Link className="nx-cta nx-cta-navy" to="/">
+            Retour à l’accueil
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
 }

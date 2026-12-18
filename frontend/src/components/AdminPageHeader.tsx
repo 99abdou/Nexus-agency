@@ -1,4 +1,6 @@
 import React from 'react';
+import { Bell } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { getAdminSession, type UserRole } from '../lib/auth';
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -27,6 +29,7 @@ export function AdminPageHeader({
   actions?: React.ReactNode;
 }) {
   const session = getAdminSession();
+  const navigate = useNavigate();
   const roleLabel = session ? ROLE_LABELS[session.user.role] : '—';
   const initials = session ? getInitials(session.user.nom, session.user.email) : 'AD';
 
@@ -38,6 +41,33 @@ export function AdminPageHeader({
       </div>
       <div className="nx-topbar-right">
         {actions}
+        <button
+          type="button"
+          className="nx-btn nx-btn-sm"
+          style={{
+            borderRadius: '999px',
+            width: '2.15rem',
+            height: '2.15rem',
+            padding: 0,
+            position: 'relative',
+          }}
+          aria-label="Notifications"
+          title="Notifications"
+          onClick={() => navigate('/admin/demandes')}
+        >
+          <Bell size={16} aria-hidden="true" />
+          <span
+            style={{
+              position: 'absolute',
+              top: '5px',
+              right: '6px',
+              width: '7px',
+              height: '7px',
+              borderRadius: '999px',
+              background: '#f9a818',
+            }}
+          />
+        </button>
         <span className="nx-role-pill">Rôle : {roleLabel}</span>
         <span className="nx-avatar" aria-label={`Compte ${session?.user.nom || session?.user.email}`}>
           {initials}

@@ -5,16 +5,17 @@
 
 .nexus-devis-form {
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   margin: 0 auto;
   overflow-x: hidden;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  color: #0f1c36;
 }
 
 .nexus-devis-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 1.05rem;
 }
 
 @media (min-width: 768px) {
@@ -26,13 +27,15 @@
 .nexus-devis-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
   min-width: 0;
 }
 
 .nexus-devis-field label {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
+  letter-spacing: 0.01em;
+  color: #1e293b;
 }
 
 .nexus-devis-field input,
@@ -40,19 +43,30 @@
 .nexus-devis-field textarea {
   width: 100%;
   max-width: 100%;
-  padding: 0.65rem 0.75rem;
+  padding: 0.78rem 0.9rem;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 1rem;
+  border-radius: 10px;
+  font-size: 0.97rem;
+  font-family: inherit;
+  color: #0f1c36;
   background-color: #ffffff;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.nexus-devis-field input:hover,
+.nexus-devis-field select:hover,
+.nexus-devis-field textarea:hover {
+  border-color: #94a3b8;
 }
 
 .nexus-devis-field input:focus-visible,
 .nexus-devis-field select:focus-visible,
 .nexus-devis-field textarea:focus-visible,
-.nexus-devis-submit:focus-visible {
-  outline: 2px solid #0f172a;
-  outline-offset: 2px;
+.nexus-devis-submit:focus-visible,
+.nexus-devis-reset:focus-visible {
+  outline: none;
+  border-color: #f9a818;
+  box-shadow: 0 0 0 3px rgba(249, 168, 24, 0.28);
 }
 
 .nexus-devis-field [aria-invalid="true"] {
@@ -61,21 +75,41 @@
 
 .nexus-devis-error {
   color: #b91c1c;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+  font-weight: 500;
   margin: 0;
 }
 
 .nexus-devis-fieldset {
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 1rem;
-  margin: 1rem 0;
+  border: 1px solid rgba(15, 28, 54, 0.14);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin: 1.25rem 0;
   min-width: 0;
+  background: linear-gradient(180deg, rgba(249, 168, 24, 0.05), rgba(15, 28, 54, 0.015));
+  animation: nxFieldsetIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nxFieldsetIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .nexus-devis-fieldset legend {
   font-weight: 700;
-  padding: 0 0.4rem;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #0f1c36;
+  padding: 0.15rem 0.65rem;
+  background: #f9a818;
+  border-radius: 999px;
 }
 
 .nexus-devis-honeypot {
@@ -87,33 +121,125 @@
 }
 
 .nexus-devis-privacy {
-  margin: 1rem 0;
-  padding: 0.75rem;
+  margin: 1.25rem 0;
+  padding: 0.9rem 1rem;
   background: #f8fafc;
-  border-left: 3px solid #64748b;
-  font-size: 0.875rem;
+  border-left: 3px solid #f9a818;
+  border-radius: 0 10px 10px 0;
+  font-size: 0.86rem;
+  color: #475569;
+  line-height: 1.5;
 }
 
 .nexus-devis-submit {
   width: 100%;
-  padding: 0.85rem 1.25rem;
+  padding: 0.98rem 1.4rem;
   font-size: 1rem;
   font-weight: 700;
+  font-family: inherit;
   border: none;
-  border-radius: 6px;
-  background-color: #0f172a;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0f1c36 0%, #192d55 100%);
   color: #ffffff;
   cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background 180ms ease;
+}
+
+.nexus-devis-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(15, 28, 54, 0.22);
+  background: linear-gradient(135deg, #f9a818 0%, #e4950c 100%);
+  color: #050507;
 }
 
 .nexus-devis-submit:disabled {
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
 .nexus-devis-confirmation {
-  padding: 1.25rem;
-  border: 1px solid #16a34a;
-  background: #f0fdf4;
+  padding: 2rem;
+  border: 1px solid rgba(249, 168, 24, 0.45);
+  background: linear-gradient(135deg, #0f1c36 0%, #162647 100%);
+  color: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(15, 28, 54, 0.22);
+  animation: nxFieldsetIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nexus-devis-confirmation h2 {
+  margin: 0.75rem 0 0.65rem;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
+  font-size: 2rem;
+  letter-spacing: 0.01em;
+}
+
+.nexus-devis-confirmation p {
+  margin: 0 0 0.85rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.6;
+}
+
+.nexus-devis-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(249, 168, 24, 0.16);
+  border: 1px solid rgba(249, 168, 24, 0.45);
+  color: #f9a818;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.nexus-devis-ref {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.15rem 0.6rem;
   border-radius: 8px;
+  background: #f9a818;
+  color: #050507;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.95rem;
+}
+
+.nexus-devis-demo-note {
+  font-size: 0.88rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.nexus-devis-reset {
+  margin-top: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.nexus-devis-reset:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #f9a818;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexus-devis-fieldset,
+  .nexus-devis-confirmation {
+    animation: none;
+  }
+  .nexus-devis-submit,
+  .nexus-devis-field input,
+  .nexus-devis-field select,
+  .nexus-devis-field textarea {
+    transition: none;
+  }
 }
