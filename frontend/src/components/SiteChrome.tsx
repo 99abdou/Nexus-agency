@@ -415,10 +415,6 @@ export function PublicNavbar() {
         </nav>
 
         <div className="nx-nav-actions">
-          <span className="nx-proto-pill" title="Interface prototype sans appels API backend">
-            <Sparkles size={13} aria-hidden="true" />
-            <span>Prototype UI</span>
-          </span>
           <Link to="/devis" className="nx-cta nx-cta-amber nx-cta-sm">
             <span>Demander un devis</span>
             <ArrowUpRight size={16} aria-hidden="true" />
@@ -530,7 +526,6 @@ export function PublicFooter() {
 
       <div className="nx-container nx-footer-bottom">
         <span>© {new Date().getFullYear()} NEXUS Agency — We create and connect.</span>
-        <span className="nx-mono-tag">PROTOTYPE FRONTEND · ENDPOINTS NON BRANCHÉS</span>
       </div>
     </footer>
   );

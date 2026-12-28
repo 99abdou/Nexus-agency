@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Clock, Inbox, Send, TrendingUp } from 'lucide-react';
+import { ADMIN_DEMANDES_UPDATED_EVENT } from '../../components/AdminNotificationsProvider';
 import { AdminPageHeader } from '../../components/AdminPageHeader';
 import { getAdminDashboard, type AdminDashboardResponse } from '../../lib/adminApi';
 
@@ -11,9 +12,14 @@ export function AdminDashboardPage() {
   const [erreur, setErreur] = useState('');
 
   useEffect(() => {
-    getAdminDashboard(periode)
-      .then(setData)
-      .catch((e: Error) => setErreur(e.message));
+    const charger = () => {
+      getAdminDashboard(periode)
+        .then(setData)
+        .catch((e: Error) => setErreur(e.message));
+    };
+    charger();
+    window.addEventListener(ADMIN_DEMANDES_UPDATED_EVENT, charger);
+    return () => window.removeEventListener(ADMIN_DEMANDES_UPDATED_EVENT, charger);
   }, [periode]);
 
   const role = data?.role;

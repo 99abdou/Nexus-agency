@@ -11,6 +11,7 @@ from api.v1.views.admin import (
     AdminExpertiseListCreateView,
     AdminMediaDetailView,
     AdminMediaListCreateView,
+    AdminNotificationsView,
     AdminRealisationDetailView,
     AdminRealisationListCreateView,
     AdminReglagesView,
@@ -61,6 +62,7 @@ urlpatterns = [
     path('statistiques/', StatistiquesMensuellesAPIView.as_view(), name='statistiques-mensuelles'),
     # Endpoints Back-Office / Admin (RBAC strict par rôle JWT)
     path('admin/dashboard/', AdminDashboardView.as_view(), name='admin-dashboard'),
+    path('admin/notifications/', AdminNotificationsView.as_view(), name='admin-notifications'),
     path('admin/equipe/', AdminEquipeListView.as_view(), name='admin-equipe'),
     path('admin/demandes/', AdminDemandeListView.as_view(), name='admin-demandes-list'),
     path('admin/demandes/export-csv/', AdminDemandeExportCSVView.as_view(), name='admin-demandes-export-csv'),

@@ -49,6 +49,7 @@ class Step9AdminApiTests(TestCase):
     def test_client_and_anonymous_blocked_on_all_admin_endpoints(self):
         for url in (
             '/api/v1/admin/demandes/',
+            '/api/v1/admin/notifications/',
             '/api/v1/admin/realisations/',
             '/api/v1/admin/expertises/',
             '/api/v1/admin/medias/',
@@ -75,8 +76,9 @@ class Step9AdminApiTests(TestCase):
         )
         self.assertEqual(bad_pub.status_code, 400)
 
-        # Interdit sur demandes, users et réglage site
+        # Interdit sur demandes, notifications, users et réglage site
         self.assertEqual(self.api.get('/api/v1/admin/demandes/').status_code, 403)
+        self.assertEqual(self.api.get('/api/v1/admin/notifications/').status_code, 403)
         self.assertEqual(self.api.get('/api/v1/admin/users/').status_code, 403)
         self.assertEqual(
             self.api.patch('/api/v1/admin/reglages/', {'site': {'mesure_activee': True}}, format='json').status_code,
@@ -85,10 +87,15 @@ class Step9AdminApiTests(TestCase):
 
     def test_commercial_rbac_on_admin_endpoints(self):
         self.api.force_authenticate(user=self.commercial)
-        # Lecture demandes OK, suppression & relance 403
+        # Lecture demandes & notifications OK, suppression & relance 403
         d_resp = self.api.get('/api/v1/admin/demandes/')
         self.assertEqual(d_resp.status_code, 200)
         self.assertEqual(d_resp.json()['alertes']['nb_echecs'], 1)
+        n_resp = self.api.get('/api/v1/admin/notifications/')
+        self.assertEqual(n_resp.status_code, 200)
+        self.assertEqual(n_resp.json()['total_nouvelles'], 1)
+        self.assertEqual(n_resp.json()['notifications'][0]['reference'], self.demande.reference)
+        self.assertTrue(n_resp.json()['notifications'][0]['est_nouvelle'])
         self.assertEqual(self.api.delete(f'/api/v1/admin/demandes/{self.demande.pk}/').status_code, 403)
         self.assertEqual(self.api.post(f'/api/v1/admin/demandes/{self.demande.pk}/relancer/').status_code, 403)
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout, PublicLayout } from './components/Layout';
+import { ToastContainer } from './components/Toast';
 import { getAdminSession, type UserRole } from './lib/auth';
 import { ClientLoginPage, ClientRegisterPage, MonEspacePage } from './pages/ClientAuthPages';
 import {
@@ -45,6 +46,7 @@ function RequireStaffRole({
 export function App() {
   return (
     <BrowserRouter>
+      <ToastContainer />
       <Routes>
         {/* Site public + espace client */}
         <Route element={<PublicLayout />}>

@@ -86,7 +86,7 @@ class AdminDashboardView(APIView):
             demandes_recues = qs_periode.count()
             a_traiter = qs_periode.filter(statut_commercial=Demande.StatutCommercial.NOUVELLE).count()
             devis_envoyes = qs_periode.filter(statut_commercial=Demande.StatutCommercial.DEVIS_ENVOYE).count()
-            gagnees = qs_periode.filter(statut_commercial=Demande.StatutCommercial.GAGNEE).count()
+            gagnees = qs_periode.filter(statut_commercial=Demande.StatutCommercial.ACCEPTEE).count()
             taux = round((gagnees / demandes_recues) * 100) if demandes_recues > 0 else 0
 
             counts_prest = dict(
@@ -144,6 +144,64 @@ class AdminDashboardView(APIView):
         return Response(payload)
 
 
+class AdminNotificationsView(APIView):
+    """GET /api/v1/admin/notifications/ — résumé léger pour le polling temps réel admin."""
+
+    permission_classes = [IsAdminOrCommercial]
+
+    def get(self, request):
+        nouvelles_qs = Demande.objects.filter(
+            statut_commercial=Demande.StatutCommercial.NOUVELLE
+        ).order_by('-created_at')
+        total_nouvelles = nouvelles_qs.count()
+
+        recentes = list(
+            Demande.objects.order_by('-created_at').values(
+                'id',
+                'reference',
+                'nom',
+                'prestation',
+                'statut_commercial',
+                'created_at',
+            )[:12]
+        )
+        labels_prestation = dict(Demande.PrestationChoix.choices)
+        labels_statut = dict(Demande.StatutCommercial.choices)
+        notifications = [
+            {
+                'id': item['id'],
+                'reference': item['reference'],
+                'nom': item['nom'],
+                'prestation': item['prestation'],
+                'prestation_libelle': labels_prestation.get(item['prestation'], item['prestation']),
+                'statut_commercial': item['statut_commercial'],
+                'statut_commercial_libelle': labels_statut.get(item['statut_commercial'], item['statut_commercial']),
+                'est_nouvelle': item['statut_commercial'] == Demande.StatutCommercial.NOUVELLE,
+                'created_at': item['created_at'].isoformat(),
+            }
+            for item in recentes
+        ]
+
+        derniere_id = recentes[0]['id'] if recentes else 0
+        seuil_attente = timezone.now() - timedelta(minutes=DELAI_ATTENTE_ALERTE_MINUTES)
+        nb_echecs = Demande.objects.filter(etat_notification=Demande.EtatNotification.ECHEC).count()
+        nb_bloquees = Demande.objects.filter(
+            etat_notification=Demande.EtatNotification.EN_ATTENTE,
+            created_at__lt=seuil_attente,
+        ).count()
+
+        return Response({
+            'total_nouvelles': total_nouvelles,
+            'derniere_id': derniere_id,
+            'alertes': {
+                'nb_echecs': nb_echecs,
+                'nb_attente_prolongee': nb_bloquees,
+                'delai_alerte_minutes': DELAI_ATTENTE_ALERTE_MINUTES,
+            },
+            'notifications': notifications,
+        })
+
+
 class AdminDemandeListView(APIView):
     """GET /api/v1/admin/demandes/ — admin et commercial (recherche, filtres, compteurs)."""
 
@@ -158,6 +216,7 @@ class AdminDemandeListView(APIView):
         prestation = (request.query_params.get('prestation') or '').strip()
         statut_commercial = (request.query_params.get('statut_commercial') or '').strip()
         etat = (request.query_params.get('etat_notification') or '').strip()
+        assignee_a = (request.query_params.get('assignee_a') or '').strip()
 
         if search:
             base_qs = base_qs.filter(
@@ -171,6 +230,12 @@ class AdminDemandeListView(APIView):
             base_qs = base_qs.filter(prestation=prestation)
         if etat:
             base_qs = base_qs.filter(etat_notification=etat)
+        if assignee_a == 'me':
+            base_qs = base_qs.filter(assignee_a=request.user)
+        elif assignee_a == 'none':
+            base_qs = base_qs.filter(assignee_a__isnull=True)
+        elif assignee_a.isdigit():
+            base_qs = base_qs.filter(assignee_a_id=int(assignee_a))
 
         counts_stat = dict(
             base_qs.values_list('statut_commercial').annotate(total=Count('id'))

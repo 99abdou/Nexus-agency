@@ -48,7 +48,7 @@ class RealisationResumeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Realisation
-        fields = ('titre', 'slug', 'est_maquette', 'image_partage', 'published_at')
+        fields = ('titre', 'slug', 'est_maquette', 'image_partage', 'published_at', 'lieu')
 
 
 class ExpertisePublicSerializer(serializers.ModelSerializer):
@@ -112,6 +112,7 @@ class RealisationPublicSerializer(serializers.ModelSerializer):
             'credits',
             'est_maquette',
             'client',
+            'lieu',
             'autorisation_citation',
             'seo_titre',
             'seo_description',

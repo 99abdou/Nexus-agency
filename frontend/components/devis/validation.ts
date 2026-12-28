@@ -45,6 +45,26 @@ export const OPTIONS_PRESTATION: { value: ChoixPrestation; label: string }[] = [
   { value: 'plusieurs', label: 'Plusieurs prestations' },
 ];
 
+export const OPTIONS_ECHEANCE_URGENCE: { value: string; label: string }[] = [
+  { value: 'Très urgent (dans la journée)', label: 'Très urgent (dans la journée)' },
+  { value: 'Urgent (sous 48h)', label: 'Urgent (sous 48h)' },
+  { value: 'Sous 7 jours', label: 'Sous 7 jours' },
+];
+
+export const OPTIONS_ECHEANCE_DELAI: { value: string; label: string }[] = [
+  { value: 'date_precise', label: 'Échéance précise (calendrier)' },
+  { value: 'Sous 2 semaines', label: 'Sous 2 semaines' },
+  { value: 'Sous 1 mois', label: 'Sous 1 mois' },
+  { value: "Flexible / pas d'urgence", label: "Flexible / pas d'urgence" },
+];
+
+export function formaterDateEcheance(isoDate: string): string {
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  const [annee, mois, jour] = parts;
+  return `Échéance le ${jour}/${mois}/${annee}`;
+}
+
 const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_PHONE_ALLOWED = /^[+\d\s().-]+$/;
 

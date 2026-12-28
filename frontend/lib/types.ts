@@ -32,6 +32,8 @@ export interface RealisationResume {
   est_maquette: boolean;
   image_partage: MediaPublic | null;
   published_at: string | null;
+  lieu?: string;
+  client?: string;
 }
 
 export interface Expertise {
@@ -71,6 +73,7 @@ export interface Realisation {
   credits: string;
   est_maquette: boolean;
   client: string;
+  lieu?: string;
   autorisation_citation: boolean;
   seo_titre: string;
   seo_description: string;
