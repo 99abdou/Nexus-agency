@@ -257,9 +257,12 @@ export function AdminDemandeDetailPage() {
                     >
                       <option value="nouvelle">Nouvelle</option>
                       <option value="en_cours">En cours</option>
+                      <option value="en_attente">En attente</option>
+                      <option value="a_reviser">À réviser</option>
                       <option value="devis_envoye">Devis envoyé</option>
-                      <option value="gagnee">Gagnée</option>
-                      <option value="perdue">Perdue</option>
+                      <option value="acceptee">Acceptée</option>
+                      <option value="refusee">Refusée</option>
+                      <option value="cloturee">Clôturée</option>
                     </select>
                   </div>
 

@@ -201,6 +201,7 @@ class AdminRealisationSerializer(serializers.ModelSerializer):
             'credits',
             'est_maquette',
             'client',
+            'lieu',
             'autorisation_citation',
             'seo_titre',
             'seo_description',

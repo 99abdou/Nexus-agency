@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   BarChart3,
   Briefcase,
   ExternalLink,
@@ -12,8 +13,11 @@ import {
   Settings,
   Users,
 } from 'lucide-react';
-import { getAdminDashboard } from '../lib/adminApi';
 import { getAdminSession, setAdminSession } from '../lib/auth';
+import {
+  AdminNotificationsProvider,
+  useAdminNotifications,
+} from './AdminNotificationsProvider';
 import { NexusLogo, NexusMark } from './NexusLogo';
 import { PublicFooter, PublicNavbar, ScrollProgressBar } from './SiteChrome';
 import '../styles/admin.css';
@@ -21,6 +25,8 @@ import '../styles/public.css';
 
 export function PublicLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const showHomeBack = ['/agence', '/expertises', '/realisations'].includes(location.pathname);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -33,6 +39,34 @@ export function PublicLayout() {
       </a>
       <ScrollProgressBar />
       <PublicNavbar />
+      {showHomeBack && (
+        <div
+          className="nx-container"
+          style={{ paddingTop: '5.5rem', paddingBottom: '0.25rem' }}
+        >
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.45rem 0.9rem',
+              borderRadius: '999px',
+              border: '1px solid rgba(15, 28, 54, 0.14)',
+              background: '#ffffff',
+              color: '#0f1c36',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
+            }}
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>Retour à l&apos;accueil</span>
+          </button>
+        </div>
+      )}
       <div className="nx-route-stage" key={location.pathname}>
         <Outlet />
       </div>
@@ -43,24 +77,27 @@ export function PublicLayout() {
 
 export function AdminLayout() {
   const session = getAdminSession();
+  if (!session) {
+    return <Outlet />;
+  }
+  return (
+    <AdminNotificationsProvider>
+      <AdminLayoutInner />
+    </AdminNotificationsProvider>
+  );
+}
+
+function AdminLayoutInner() {
+  const session = getAdminSession();
   const navigate = useNavigate();
-  const [nbNouvelles, setNbNouvelles] = React.useState<number>(0);
+  const { totalNouvelles } = useAdminNotifications();
+  const [fallbackNouvelles, setFallbackNouvelles] = React.useState<number>(0);
 
   const role = session?.user.role;
   const isAdmin = role === 'admin';
   const isEditeur = role === 'editeur' || isAdmin;
   const isCommercial = role === 'commercial' || isAdmin;
-
-  useEffect(() => {
-    if (!session || !isCommercial) return;
-    getAdminDashboard(30)
-      .then((d) => {
-        if (typeof d.total_nouvelles === 'number') {
-          setNbNouvelles(d.total_nouvelles);
-        }
-      })
-      .catch(() => {});
-  }, [isCommercial]);
+  const nbNouvelles = isCommercial ? totalNouvelles : 0;
 
   if (!session) {
     return <Outlet />;

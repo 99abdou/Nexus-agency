@@ -70,6 +70,7 @@ def exporter_contenus(include_leads: bool = False) -> dict:
             'livrables': r.livrables,
             'credits': r.credits,
             'client': r.client,
+            'lieu': r.lieu,
             'autorisation_citation': r.autorisation_citation,
             'seo_titre': r.seo_titre,
             'seo_description': r.seo_description,

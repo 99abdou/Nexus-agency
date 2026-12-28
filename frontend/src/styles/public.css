@@ -928,11 +928,18 @@
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--nx-amber);
+  min-width: 1.75rem;
+  display: inline-block;
 }
 
 .nx-studio-tab-title {
   font-weight: 700;
   font-size: 1.02rem;
+  line-height: 1.3;
+  text-align: left;
+  margin: 0;
+  margin-right: auto;
+  
 }
 
 .nx-studio-preview {

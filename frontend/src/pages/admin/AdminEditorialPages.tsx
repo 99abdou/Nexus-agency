@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Eye, Pencil, Plus, X } from 'lucide-react';
+import { showToast } from '../../components/Toast';
 import { ExternalLink, Trash2 } from 'lucide-react';
 import { AdminPageHeader } from '../../components/AdminPageHeader';
 import {
@@ -45,19 +47,39 @@ export function AdminRealisationsPage() {
   const [mission, setMission] = useState('');
   const [contexte, setContexte] = useState('');
   const [client, setClient] = useState('');
+  const [lieu, setLieu] = useState('');
+  const [livrablesTexte, setLivrablesTexte] = useState('');
   const [autorisation, setAutorisation] = useState(false);
   const [estMaquette, setEstMaquette] = useState(false);
   const [photoFiles, setPhotoFiles] = useState<FileList | null>(null);
   const [enCours, setEnCours] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AdminRealisation | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const charger = () => {
-    Promise.all([getAdminRealisations(), getAdminExpertises(), getAdminMedias()])
-      .then(([reals, exps, meds]) => {
-        setRealisations(reals);
-        setExpertises(exps);
-        setMedias(meds);
-      })
-      .catch((e: Error) => setErreur(e.message));
+    Promise.allSettled([getAdminRealisations(), getAdminExpertises(), getAdminMedias()]).then(
+      ([realsRes, expsRes, medsRes]) => {
+        if (realsRes.status === 'fulfilled') {
+          const val = realsRes.value as unknown;
+          setRealisations(Array.isArray(val) ? val : ((val as { results?: AdminRealisation[] })?.results ?? []));
+        }
+        if (expsRes.status === 'fulfilled') {
+          const val = expsRes.value as unknown;
+          setExpertises(Array.isArray(val) ? val : ((val as { results?: AdminExpertise[] })?.results ?? []));
+        }
+        if (medsRes.status === 'fulfilled') {
+          const val = medsRes.value as unknown;
+          setMedias(Array.isArray(val) ? val : ((val as { results?: AdminMedia[] })?.results ?? []));
+        }
+        const firstErr = [realsRes, expsRes, medsRes].find((r) => r.status === 'rejected') as
+          | PromiseRejectedResult
+          | undefined;
+        if (firstErr) {
+          setErreur((firstErr.reason as Error)?.message || 'Erreur de chargement');
+        }
+      },
+    );
   };
 
   useEffect(() => {
@@ -72,9 +94,13 @@ export function AdminRealisationsPage() {
     setMission('');
     setContexte('');
     setClient('');
+    setLieu('');
+    setLivrablesTexte('');
     setAutorisation(false);
     setEstMaquette(false);
     setPhotoFiles(null);
+    setFieldErrors({});
+    setShowModal(true);
   };
 
   const chargerPourEdition = (r: AdminRealisation) => {
@@ -85,17 +111,29 @@ export function AdminRealisationsPage() {
     setMission(r.mission);
     setContexte(r.contexte);
     setClient(r.client);
+    setLieu(r.lieu || '');
+    setLivrablesTexte((r.livrables || []).join('\n'));
     setAutorisation(r.autorisation_citation);
     setEstMaquette(r.est_maquette);
+    setFieldErrors({});
+    setShowModal(true);
   };
 
   const enregistrer = async (targetStatus: 'brouillon' | 'publie') => {
-    if (!titre.trim()) {
-      setErreur('Le titre est obligatoire.');
+    setErreur('');
+    setFieldErrors({});
+    setMessage('');
+    const localErrors: Record<string, string> = {};
+    if (!titre.trim()) localErrors.titre = 'Le titre est obligatoire.';
+    if (!slug.trim()) localErrors.slug = 'Le slug URL est obligatoire.';
+    if (targetStatus === 'publie' && client.trim() && !autorisation) {
+      localErrors.autorisation_citation =
+        "Cochez l'autorisation de citer le client pour publier.";
+    }
+    if (Object.keys(localErrors).length > 0) {
+      setFieldErrors(localErrors);
       return;
     }
-    setErreur('');
-    setMessage('');
     setEnCours(true);
 
     try {
@@ -121,6 +159,11 @@ export function AdminRealisationsPage() {
         mission,
         contexte,
         client,
+        lieu: lieu.trim(),
+        livrables: livrablesTexte
+          .split('\n')
+          .map((ligne) => ligne.trim())
+          .filter(Boolean),
         autorisation_citation: autorisation,
         est_maquette: estMaquette,
         status: targetStatus,
@@ -129,17 +172,29 @@ export function AdminRealisationsPage() {
       if (visuelsInput.length > 0) payload.visuels_input = visuelsInput;
 
       await saveAdminRealisation(payload, editId);
-      setMessage(
+      const okMsg =
         targetStatus === 'publie'
           ? 'Réalisation publiée.'
           : editId
-            ? 'Brouillon mis à jour.'
-            : 'Brouillon enregistré.',
-      );
+            ? 'Réalisation mise à jour.'
+            : 'Brouillon enregistré.';
+      setMessage(okMsg);
+      showToast(okMsg, 'success');
+      try {
+        const bc = new BroadcastChannel('nexus-realisations');
+        bc.postMessage('updated');
+        bc.close();
+      } catch {}
       resetForm();
+      setShowModal(false);
       charger();
     } catch (err) {
-      setErreur((err as Error).message);
+      const apiErr = err as Error & { fieldErrors?: Record<string, string> };
+      if (apiErr.fieldErrors) {
+        setFieldErrors(apiErr.fieldErrors);
+      } else {
+        setErreur(apiErr.message);
+      }
     } finally {
       setEnCours(false);
     }
@@ -169,10 +224,25 @@ export function AdminRealisationsPage() {
         kicker="CONTENU DU SITE"
         title="Réalisations"
         actions={
-          <span className="nx-role-pill">
-            {nbPubliees} publiée{nbPubliees > 1 ? 's' : ''} · {nbBrouillons} brouillon
-            {nbBrouillons > 1 ? 's' : ''}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <span className="nx-role-pill">
+              {nbPubliees} publiée{nbPubliees > 1 ? 's' : ''} · {nbBrouillons} brouillon
+              {nbBrouillons > 1 ? 's' : ''}
+            </span>
+            {canEdit && (
+              <button
+                type="button"
+                className="nx-btn nx-btn-amber nx-btn-sm"
+                onClick={() => {
+                  resetForm();
+                  setShowModal(true);
+                }}
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span>Ajouter une réalisation</span>
+              </button>
+            )}
+          </div>
         }
       />
 
@@ -180,106 +250,106 @@ export function AdminRealisationsPage() {
         {message && <div className="nx-alert nx-alert-ok" role="status">{message}</div>}
         {erreur && <div className="nx-alert nx-alert-danger" role="alert">{erreur}</div>}
 
-        <div className="nx-split-2 nx-split-2-wide">
-          <section className="nx-card" style={{ padding: '0.5rem 1rem' }}>
-            <div tabIndex={0} role="region" aria-label="Liste des réalisations" className="nx-table-wrap">
-              <table className="nx-table">
-                <thead>
-                  <tr>
-                    <th>Visuel</th>
-                    <th>Titre</th>
-                    <th>Expertises</th>
-                    <th>Publication</th>
-                    {canEdit && <th>Actions</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {realisations.map((r) => {
-                    const thumbUrl =
-                      r.visuels[0]?.media_detail?.url ||
-                      (r.image_partage ? mediaById.get(r.image_partage)?.url : '');
-                    const expNames = r.expertises
-                      .map((id) => expNameById.get(id))
-                      .filter(Boolean)
-                      .join(' · ');
+        <div className="nx-proj-grid" aria-label="Liste des réalisations">
+          {realisations.map((r) => {
+            const firstVisuel = r.visuels?.[0]?.media_detail || (r.visuels?.[0]?.media ? mediaById.get(r.visuels[0].media) : undefined);
+            const expNames = r.expertises
+              .map((id) => expNameById.get(id))
+              .filter(Boolean) as string[];
+            return (
+              <article key={r.id} className="nx-proj-card">
+                <div className="nx-proj-thumb">
+                  {firstVisuel ? (
+                    <img src={firstVisuel.url} alt={firstVisuel.alt || r.titre} />
+                  ) : (
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'grid',
+                        placeItems: 'center',
+                        color: 'rgba(255,255,255,0.45)',
+                        fontSize: '0.82rem',
+                      }}
+                    >
+                      Aucun visuel
+                    </div>
+                  )}
+                  <span className="nx-proj-badge">
+                    {r.status === 'publie' ? 'Publiée' : 'Brouillon'}
+                  </span>
+                  {canEdit && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: '0.75rem',
+                        right: '0.75rem',
+                        display: 'flex',
+                        gap: '0.4rem',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="nx-proj-edit-btn"
+                        style={{ position: 'static' }}
+                        aria-label={`Prévisualiser ${r.titre}`}
+                        title="Prévisualiser"
+                        onClick={() => ouvrirPreview(r)}
+                      >
+                        <Eye size={15} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="nx-proj-edit-btn"
+                        style={{ position: 'static' }}
+                        aria-label={`Modifier ${r.titre}`}
+                        title="Modifier"
+                        onClick={() => chargerPourEdition(r)}
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="nx-proj-edit-btn"
+                        style={{ position: 'static', color: '#b91c1c' }}
+                        aria-label={`Supprimer ${r.titre}`}
+                        title="Supprimer"
+                        onClick={() => setDeleteTarget(r)}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="nx-proj-body">
+                  <h3 className="nx-proj-title">{r.titre}</h3>
+                  <p className="nx-proj-desc">{r.mission || r.contexte || 'Aucune description.'}</p>
+                  {expNames.length > 0 && (
+                    <div className="nx-proj-tags">
+                      {expNames.map((name) => (
+                        <span key={name} className="nx-proj-tag">
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
 
-                    return (
-                      <tr key={r.id}>
-                        <td data-label="Visuel">
-                          {thumbUrl ? (
-                            <img
-                              src={thumbUrl}
-                              alt=""
-                              style={{
-                                width: 64,
-                                height: 46,
-                                objectFit: 'cover',
-                                borderRadius: 8,
-                                display: 'block',
-                              }}
-                            />
-                          ) : (
-                            <div
-                              style={{
-                                width: 64,
-                                height: 46,
-                                borderRadius: 8,
-                                background: '#e2e8f0',
-                              }}
-                            />
-                          )}
-                        </td>
-                        <th style={{ fontWeight: 700 }}>{r.titre}</th>
-                        <td data-label="Expertises" style={{ color: '#475569', fontSize: '0.85rem' }}>
-                          {expNames || '—'}
-                        </td>
-                        <td data-label="Publication">
-                          <span className={`nx-badge nx-badge-${r.status}`}>
-                            {r.status === 'publie' ? 'Publiée' : 'Brouillon'}
-                          </span>
-                        </td>
-                        {canEdit && (
-                          <td data-label="Actions">
-                            <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                              <button
-                                type="button"
-                                className="nx-btn nx-btn-sm"
-                                onClick={() => chargerPourEdition(r)}
-                              >
-                                Éditer
-                              </button>
-                              <button
-                                type="button"
-                                className="nx-btn nx-btn-sm"
-                                aria-label={`Prévisualiser ${r.titre}`}
-                                onClick={() => ouvrirPreview(r)}
-                              >
-                                <ExternalLink size={14} aria-hidden="true" />
-                              </button>
-                              <button
-                                type="button"
-                                className="nx-btn nx-btn-sm nx-btn-danger"
-                                aria-label={`Supprimer ${r.titre}`}
-                                onClick={async () => {
-                                  await deleteAdminRealisation(r.id);
-                                  charger();
-                                }}
-                              >
-                                <Trash2 size={14} aria-hidden="true" />
-                              </button>
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {canEdit && (
-            <section className="nx-card">
+        {canEdit && showModal && (
+          <div
+            className="nx-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={editId ? 'Modifier la réalisation' : 'Ajouter une réalisation'}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowModal(false);
+            }}
+          >
+            <section className="nx-modal-panel">
               <div
                 style={{
                   display: 'flex',
@@ -291,19 +361,28 @@ export function AdminRealisationsPage() {
                 <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
                   {editId ? 'Modifier la réalisation' : 'Nouvelle réalisation'}
                 </h2>
-                {editId && (
-                  <button type="button" className="nx-btn nx-btn-sm" onClick={resetForm}>
-                    Nouveau
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="nx-btn nx-btn-sm"
+                  aria-label="Fermer"
+                  onClick={() => setShowModal(false)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
               </div>
 
               <form
+                noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
                   enregistrer('brouillon');
                 }}
               >
+                {erreur && (
+                  <div className="nx-alert nx-alert-danger" role="alert" style={{ marginBottom: '1rem' }}>
+                    {erreur}
+                  </div>
+                )}
                 <div className="nx-field">
                   <label htmlFor="real-titre">Titre *</label>
                   <input
@@ -315,6 +394,11 @@ export function AdminRealisationsPage() {
                       if (!editId) setSlug(slugifier(e.target.value));
                     }}
                   />
+                  {fieldErrors.titre && (
+                    <span style={{ color: '#b91c1c', fontSize: '0.78rem', fontWeight: 600 }}>
+                      {fieldErrors.titre}
+                    </span>
+                  )}
                 </div>
 
                 <div className="nx-field">
@@ -324,12 +408,22 @@ export function AdminRealisationsPage() {
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                   />
+                  {fieldErrors.slug && (
+                    <span style={{ color: '#b91c1c', fontSize: '0.78rem', fontWeight: 600 }}>
+                      {fieldErrors.slug}
+                    </span>
+                  )}
                 </div>
 
                 <div className="nx-field">
                   <label>Expertises concernées</label>
                   <div className="nx-pills-row">
-                    {expertises.map((exp) => {
+                    {expertises.length === 0 ? (
+                      <span style={{ fontSize: '0.8rem', color: 'var(--nx-muted)', padding: '0.25rem 0.5rem' }}>
+                        Aucune expertise enregistrée (ajoutez-en dans l&apos;onglet Expertises).
+                      </span>
+                    ) : (
+                      expertises.map((exp) => {
                       const active = selectedExp.includes(exp.id);
                       return (
                         <button
@@ -345,7 +439,8 @@ export function AdminRealisationsPage() {
                           {exp.titre}
                         </button>
                       );
-                    })}
+                    })
+                    )}
                   </div>
                 </div>
 
@@ -377,6 +472,27 @@ export function AdminRealisationsPage() {
                   />
                 </div>
 
+                <div className="nx-field">
+                  <label htmlFor="real-lieu">Lieu</label>
+                  <input
+                    id="real-lieu"
+                    placeholder="Ex. : Dakar & Thiès"
+                    value={lieu}
+                    onChange={(e) => setLieu(e.target.value)}
+                  />
+                </div>
+
+                <div className="nx-field">
+                  <label htmlFor="real-livrables">Livrables réalisés (un par ligne)</label>
+                  <textarea
+                    id="real-livrables"
+                    placeholder={'Panneaux grand format 4×3 m\nKakemonos urbains\nTotems d’accueil'}
+                    value={livrablesTexte}
+                    onChange={(e) => setLivrablesTexte(e.target.value)}
+                    rows={4}
+                  />
+                </div>
+
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1rem' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
                     <input
@@ -386,6 +502,11 @@ export function AdminRealisationsPage() {
                     />
                     <span>Autorisation explicite de citer le client</span>
                   </label>
+                  {fieldErrors.autorisation_citation && (
+                    <span style={{ color: '#b91c1c', fontSize: '0.78rem', fontWeight: 600 }}>
+                      {fieldErrors.autorisation_citation}
+                    </span>
+                  )}
                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
                     <input
                       type="checkbox"
@@ -434,8 +555,73 @@ export function AdminRealisationsPage() {
                 </div>
               </form>
             </section>
-          )}
-        </div>
+          </div>
+        )}
+
+        {canEdit && deleteTarget && (
+          <div
+            className="nx-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Confirmer la suppression"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDeleteTarget(null);
+            }}
+          >
+            <section className="nx-modal-panel" style={{ maxWidth: 440 }}>
+              <div className="nx-card-head">
+                <h2 className="nx-card-title" style={{ margin: 0 }}>
+                  Supprimer la réalisation ?
+                </h2>
+                <button
+                  type="button"
+                  className="nx-btn nx-btn-sm"
+                  aria-label="Fermer"
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <p style={{ margin: '0.5rem 0 1.25rem', color: 'var(--nx-muted)', fontSize: '0.92rem' }}>
+                Voulez-vous réellement supprimer <strong>{deleteTarget.titre}</strong> ? Cette action est irréversible.
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>
+                <button
+                  type="button"
+                  className="nx-btn"
+                  onClick={() => setDeleteTarget(null)}
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  className="nx-btn nx-btn-danger"
+                  onClick={async () => {
+                    const target = deleteTarget;
+                    setDeleteTarget(null);
+                    try {
+                      await deleteAdminRealisation(target.id);
+                      setMessage('Réalisation supprimée.');
+                      showToast('Réalisation supprimée.', 'success');
+                      try {
+                        const bc = new BroadcastChannel('nexus-realisations');
+                        bc.postMessage('updated');
+                        bc.close();
+                      } catch {}
+                      charger();
+                    } catch (err) {
+                      const msg = (err as Error).message;
+                      setErreur(msg);
+                      showToast(msg, 'error');
+                    }
+                  }}
+                >
+                  Supprimer
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
       </main>
     </div>
   );

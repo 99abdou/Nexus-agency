@@ -4,11 +4,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChoixPrestation } from '../../lib/types';
 import { getApiBaseUrl } from '../../lib/config';
 import {
+  OPTIONS_ECHEANCE_DELAI,
+  OPTIONS_ECHEANCE_URGENCE,
   OPTIONS_PRESTATION,
   afficherEvenementCampagne,
   afficherImpression,
   afficherObjetsTextile,
   construirePayloadApi,
+  formaterDateEcheance,
   validerFormulaireDevis,
   type FormulaireDevisState,
 } from './validation';
@@ -75,6 +78,16 @@ export function FormulaireDevis({
   const [erreurGlobale, setErreurGlobale] = useState<string>('');
   const [enCours, setEnCours] = useState<boolean>(false);
   const [referenceConfirmee, setReferenceConfirmee] = useState<string | null>(null);
+  const [modeEcheance, setModeEcheance] = useState<string>('');
+  const [dateEcheance, setDateEcheance] = useState<string>('');
+
+  const dateMinAujourdhui = useMemo(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }, []);
 
   // Clé d'idempotence conservée entre deux tentatives identiques, renouvelée si le contenu change
   const idempotencyKeyRef = useRef<string>(genererUuidV4());
@@ -101,6 +114,8 @@ export function FormulaireDevis({
           finition: 'Pelliculage mat + dos agrafé',
         },
       });
+      setModeEcheance('Sous 7 jours');
+      setDateEcheance('');
       return;
     }
     if (prestationInitiale) return;
@@ -143,8 +158,13 @@ export function FormulaireDevis({
 
     setErreurGlobale('');
     const erreursClient = validerFormulaireDevis(formState);
+    if (modeEcheance === 'date_precise' && !dateEcheance) {
+      erreursClient.echeance = "Veuillez sélectionner une date d'échéance.";
+    }
     if (Object.keys(erreursClient).length > 0) {
       setErreurs(erreursClient);
+      setModeEcheance('Sous 7 jours');
+      setDateEcheance('');
       return;
     }
 
@@ -168,6 +188,8 @@ export function FormulaireDevis({
       setErreurs({});
       setEnCours(false);
       onSuccess?.(ref);
+      setModeEcheance('Sous 7 jours');
+      setDateEcheance('');
       return;
     }
 
@@ -251,6 +273,8 @@ export function FormulaireDevis({
           className="nexus-devis-reset"
           onClick={() => {
             setReferenceConfirmee(null);
+            setModeEcheance('');
+            setDateEcheance('');
             setFormState({ ...INITIAL_STATE, prestation: prestationInitiale });
           }}
         >
@@ -403,14 +427,72 @@ export function FormulaireDevis({
       <div className="nexus-devis-grid nexus-devis-grid-2" style={{ marginTop: '1rem' }}>
         <div className="nexus-devis-field">
           <label htmlFor="nexus-echeance">Échéance / Urgence</label>
-          <input
+          <select
             id="nexus-echeance"
-            name="echeance"
-            type="text"
-            placeholder="Ex. : Urgent, sous 10 jours, mai 2026..."
-            value={formState.echeance}
-            onChange={(e) => mettreAJourChamp('echeance', e.target.value)}
-          />
+            name="echeanceMode"
+            aria-invalid={Boolean(erreurs.echeance)}
+            aria-describedby={erreurs.echeance ? 'err-echeance' : undefined}
+            value={modeEcheance}
+            onChange={(e) => {
+              const val = e.target.value;
+              setModeEcheance(val);
+              if (val === 'date_precise') {
+                mettreAJourChamp(
+                  'echeance',
+                  dateEcheance ? formaterDateEcheance(dateEcheance) : '',
+                );
+              } else {
+                setDateEcheance('');
+                mettreAJourChamp('echeance', val);
+              }
+            }}
+          >
+            <option value="">-- Choisissez une urgence ou une échéance --</option>
+            <optgroup label="Urgence">
+              {OPTIONS_ECHEANCE_URGENCE.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Échéance / Délai">
+              {OPTIONS_ECHEANCE_DELAI.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+
+          {modeEcheance === 'date_precise' && (
+            <div style={{ marginTop: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <label htmlFor="nexus-echeance-date">Date d&apos;échéance souhaitée *</label>
+              <input
+                id="nexus-echeance-date"
+                name="echeanceDate"
+                type="date"
+                min={dateMinAujourdhui}
+                required
+                aria-invalid={Boolean(erreurs.echeance)}
+                aria-describedby={erreurs.echeance ? 'err-echeance' : undefined}
+                value={dateEcheance}
+                onChange={(e) => {
+                  const dateVal = e.target.value;
+                  setDateEcheance(dateVal);
+                  mettreAJourChamp(
+                    'echeance',
+                    dateVal ? formaterDateEcheance(dateVal) : '',
+                  );
+                }}
+              />
+            </div>
+          )}
+
+          {erreurs.echeance && (
+            <p id="err-echeance" className="nexus-devis-error" role="alert">
+              {erreurs.echeance}
+            </p>
+          )}
         </div>
 
         <div className="nexus-devis-field">
@@ -589,7 +671,7 @@ export function FormulaireDevis({
               <label htmlFor="evt-date">Date souhaitée</label>
               <input
                 id="evt-date"
-                type="text"
+                type="date"
                 value={formState.evenementCampagne.date}
                 onChange={(e) =>
                   mettreAJourChamp('evenementCampagne', {

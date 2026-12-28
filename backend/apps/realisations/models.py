@@ -31,6 +31,12 @@ class Realisation(models.Model):
         help_text="Indique s'il s'agit d'une réalisation de démonstration / maquette.",
     )
     client = models.CharField('Client', max_length=200, blank=True)
+    lieu = models.CharField(
+        'Lieu',
+        max_length=200,
+        blank=True,
+        help_text="Ville, région ou sites de déploiement (ex. Dakar & Thiès).",
+    )
     autorisation_citation = models.BooleanField(
         'Autorisation de citer le client',
         default=False,

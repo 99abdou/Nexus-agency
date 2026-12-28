@@ -1,6 +1,14 @@
 import { fetchWithSession, type UserRole } from './auth';
 
-export type StatutCommercial = 'nouvelle' | 'en_cours' | 'devis_envoye' | 'gagnee' | 'perdue';
+export type StatutCommercial =
+  | 'nouvelle'
+  | 'en_cours'
+  | 'en_attente'
+  | 'a_reviser'
+  | 'devis_envoye'
+  | 'acceptee'
+  | 'refusee'
+  | 'cloturee';
 
 export interface NoteDemande {
   id: number;
@@ -56,9 +64,12 @@ export interface AdminDemandesResponse {
     toutes: number;
     nouvelle: number;
     en_cours: number;
+    en_attente: number;
+    a_reviser: number;
     devis_envoye: number;
-    gagnee: number;
-    perdue: number;
+    acceptee: number;
+    refusee: number;
+    cloturee: number;
   };
   results: AdminDemande[];
 }
@@ -148,6 +159,7 @@ export interface AdminRealisation {
   credits: string;
   est_maquette: boolean;
   client: string;
+  lieu: string;
   autorisation_citation: boolean;
   seo_titre: string;
   seo_description: string;
@@ -195,19 +207,60 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (typeof data?.detail === 'string') throw new Error(data.detail);
-    if (typeof data === 'object' && data !== null) {
-      const firstVal = Object.values(data)[0];
-      if (Array.isArray(firstVal) && firstVal.length > 0) throw new Error(String(firstVal[0]));
-      if (typeof firstVal === 'string') throw new Error(firstVal);
+    let message = `Erreur serveur (${res.status})`;
+    const fieldErrors: Record<string, string> = {};
+    if (typeof data?.detail === 'string') {
+      message = data.detail;
+    } else if (typeof data === 'object' && data !== null) {
+      for (const [key, val] of Object.entries(data)) {
+        if (Array.isArray(val) && val.length > 0) {
+          fieldErrors[key] = String(val[0]);
+        } else if (typeof val === 'string') {
+          fieldErrors[key] = val;
+        }
+      }
+      const firstVal = Object.values(fieldErrors)[0];
+      if (firstVal) message = firstVal;
     }
-    throw new Error(`Erreur serveur (${res.status})`);
+    const err = new Error(message) as Error & { fieldErrors?: Record<string, string> };
+    if (Object.keys(fieldErrors).length > 0) {
+      err.fieldErrors = fieldErrors;
+    }
+    throw err;
   }
   return data as T;
 }
 
+export interface AdminNotificationItem {
+  id: number;
+  reference: string;
+  nom: string;
+  prestation: string;
+  prestation_libelle: string;
+  statut_commercial: StatutCommercial;
+  statut_commercial_libelle: string;
+  est_nouvelle: boolean;
+  created_at: string;
+}
+
+export interface AdminNotificationsResponse {
+  total_nouvelles: number;
+  derniere_id: number;
+  alertes: {
+    nb_echecs: number;
+    nb_attente_prolongee: number;
+    delai_alerte_minutes: number;
+  };
+  notifications: AdminNotificationItem[];
+}
+
 export async function getAdminDashboard(periode: 7 | 30 | 90 = 30): Promise<AdminDashboardResponse> {
   const res = await fetchWithSession('admin', `/admin/dashboard/?periode=${periode}`);
+  return parseJsonOrThrow(res);
+}
+
+export async function getAdminNotifications(): Promise<AdminNotificationsResponse> {
+  const res = await fetchWithSession('admin', '/admin/notifications/');
   return parseJsonOrThrow(res);
 }
 
@@ -216,12 +269,14 @@ export async function getAdminDemandes(params?: {
   prestation?: string;
   statut_commercial?: string;
   etat_notification?: string;
+  assignee_a?: string;
 }): Promise<AdminDemandesResponse> {
   const qs = new URLSearchParams();
   if (params?.search) qs.set('search', params.search);
   if (params?.prestation) qs.set('prestation', params.prestation);
   if (params?.statut_commercial) qs.set('statut_commercial', params.statut_commercial);
   if (params?.etat_notification) qs.set('etat_notification', params.etat_notification);
+  if (params?.assignee_a) qs.set('assignee_a', params.assignee_a);
   const suffix = qs.toString() ? `?${qs.toString()}` : '';
   const res = await fetchWithSession('admin', `/admin/demandes/${suffix}`);
   return parseJsonOrThrow(res);

@@ -15,6 +15,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import FormulaireDevis from '../../components/devis/FormulaireDevis';
+import { getApiBaseUrl } from '../../lib/config';
 import {
   AnimatedCounter,
   ClientsMarquee,
@@ -63,19 +64,24 @@ const BESOINS = [
 ];
 
 function WorkCard({ item }: { item: RealisationResume | RealisationPrototype }) {
-  const full = item as RealisationPrototype;
+  const full = item as RealisationPrototype & { mission?: string; contexte?: string; visuels?: { media: RealisationPrototype['image_partage'] }[] };
+  const coverMedia = item.image_partage || full.visuels?.[0]?.media || null;
+  const badge = full.categorie_label || full.expertises?.[0]?.titre || (item.est_maquette ? 'Maquette' : 'Réalisation');
+  const rightMeta = full.lieu || full.client || '';
+  const summary = full.impact || full.mission || full.contexte || '';
+
   return (
     <Link className="nx-work-card" to={`/realisations/${item.slug}`}>
       <div className="nx-work-thumb">
-        <MediaCover media={item.image_partage} />
+        <MediaCover media={coverMedia} />
       </div>
       <div className="nx-work-body">
         <div className="nx-work-meta">
-          <span className="nx-chip">{full.categorie_label || (item.est_maquette ? 'Maquette' : 'Réalisation')}</span>
-          {full.lieu && <span className="nx-mono-tag" style={{ color: 'var(--nx-muted)' }}>{full.lieu}</span>}
+          <span className="nx-chip">{badge}</span>
+          {rightMeta && <span className="nx-mono-tag" style={{ color: 'var(--nx-muted)' }}>{rightMeta}</span>}
         </div>
         <h3>{item.titre}</h3>
-        {full.impact && <p className="nx-work-impact">{full.impact}</p>}
+        {summary && <p className="nx-work-impact">{summary}</p>}
       </div>
     </Link>
   );
@@ -160,7 +166,36 @@ export function HomePage() {
   const activeExp =
     EXPERTISES_PROTOTYPE.find((e) => e.slug === activeExpSlug) ?? EXPERTISES_PROTOTYPE[0];
   const nexusOne = EXPERTISES_PROTOTYPE.find((e) => e.est_nexus_one);
-  const choisies = REALISATIONS_PROTOTYPE.slice(0, 3);
+  const [homeRealisations, setHomeRealisations] = useState<typeof REALISATIONS_PROTOTYPE>([]);
+
+  useEffect(() => {
+    const chargerHomeRealisations = () => {
+      fetch(`${getApiBaseUrl()}/realisations/`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          const list = Array.isArray(data) ? data : data?.results;
+          if (Array.isArray(list)) {
+            setHomeRealisations(list);
+          }
+        })
+        .catch(() => {});
+    };
+
+    chargerHomeRealisations();
+    window.addEventListener('focus', chargerHomeRealisations);
+    let bc: BroadcastChannel | null = null;
+    try {
+      bc = new BroadcastChannel('nexus-realisations');
+      bc.onmessage = () => chargerHomeRealisations();
+    } catch {}
+
+    return () => {
+      window.removeEventListener('focus', chargerHomeRealisations);
+      if (bc) bc.close();
+    };
+  }, []);
+
+  const choisies = homeRealisations.slice(0, 3);
 
   const coffretsImages: LightboxImage[] = useMemo(
     () =>
@@ -404,7 +439,7 @@ export function HomePage() {
             <div className="nx-split nx-split-agence">
               <h2 className="nx-section-title">Projets déployés sur le terrain.</h2>
               <Link className="nx-link-arrow" to="/realisations">
-                <span>Explorer toutes les réalisations ({REALISATIONS_PROTOTYPE.length})</span>
+                <span>Explorer toutes les réalisations ({homeRealisations.length})</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </Link>
             </div>
@@ -611,6 +646,20 @@ export function AgencePage() {
 }
 
 export function ExpertisesPage() {
+  const [expertises, setExpertises] = useState(EXPERTISES_PROTOTYPE);
+
+  useEffect(() => {
+    fetch(`${getApiBaseUrl()}/expertises/`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const list = Array.isArray(data) ? data : data?.results;
+        if (Array.isArray(list) && list.length > 0) {
+          setExpertises(list);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <main id="contenu">
       <header className="nx-page-hero">
@@ -630,7 +679,7 @@ export function ExpertisesPage() {
       <section className="nx-band nx-band-paper">
         <div className="nx-container">
           <div className="nx-work-grid">
-            {EXPERTISES_PROTOTYPE.map((exp, i) => (
+            {expertises.map((exp, i) => (
               <Reveal key={exp.slug} delay={i * 75}>
                 <Link className="nx-work-card" to={`/expertises/${exp.slug}`}>
                   <div className="nx-work-thumb">
@@ -665,7 +714,35 @@ export function ExpertisesPage() {
 export function ExpertiseDetailPage() {
   const { slug = '' } = useParams();
   const reglages = useReglages();
-  const expertise = EXPERTISES_PROTOTYPE.find((e) => e.slug === slug) ?? null;
+  const [expertise, setExpertise] = useState(
+    () => EXPERTISES_PROTOTYPE.find((e) => e.slug === slug) ?? null,
+  );
+  const [loading, setLoading] = useState(!expertise);
+
+  useEffect(() => {
+    const local = EXPERTISES_PROTOTYPE.find((e) => e.slug === slug) ?? null;
+    setExpertise(local);
+    setLoading(!local);
+    fetch(`${getApiBaseUrl()}/expertises/${slug}/`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.slug) {
+          setExpertise(data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading && !expertise) {
+    return (
+      <main id="contenu" className="nx-page-hero">
+        <div className="nx-container">
+          <h1 className="nx-display">Chargement…</h1>
+        </div>
+      </main>
+    );
+  }
 
   if (!expertise) {
     return (
@@ -788,10 +865,41 @@ export function ExpertiseDetailPage() {
 
 export function RealisationsPage() {
   const [filtre, setFiltre] = useState('');
+  const [items, setItems] = useState<typeof REALISATIONS_PROTOTYPE>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const chargerRealisations = () => {
+      fetch(`${getApiBaseUrl()}/realisations/`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          const list = Array.isArray(data) ? data : data?.results;
+          if (Array.isArray(list)) {
+            setItems(list);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    };
+
+    chargerRealisations();
+    window.addEventListener('focus', chargerRealisations);
+
+    let bc: BroadcastChannel | null = null;
+    try {
+      bc = new BroadcastChannel('nexus-realisations');
+      bc.onmessage = () => chargerRealisations();
+    } catch {}
+
+    return () => {
+      window.removeEventListener('focus', chargerRealisations);
+      if (bc) bc.close();
+    };
+  }, []);
 
   const visible = filtre
-    ? REALISATIONS_PROTOTYPE.filter((r) => r.expertises.some((e) => e.slug === filtre))
-    : REALISATIONS_PROTOTYPE;
+    ? items.filter((r) => r.expertises.some((e) => e.slug === filtre))
+    : items;
 
   return (
     <main id="contenu">
@@ -817,7 +925,7 @@ export function RealisationsPage() {
               className={`nx-filter ${filtre === '' ? 'is-on' : ''}`}
               onClick={() => setFiltre('')}
             >
-              Toutes ({REALISATIONS_PROTOTYPE.length})
+              Toutes ({items.length})
             </button>
             {EXPERTISES_PROTOTYPE.map((e) => (
               <button
@@ -832,8 +940,9 @@ export function RealisationsPage() {
           </div>
 
           <p className="nx-prose" style={{ marginBottom: '0.5rem' }}>
-            {visible.length} réalisation{visible.length > 1 ? 's' : ''} affichée
-            {visible.length > 1 ? 's' : ''}.
+            {loading
+              ? 'Chargement des réalisations…'
+              : `${visible.length} réalisation${visible.length > 1 ? 's' : ''} affichée${visible.length > 1 ? 's' : ''}.`}
           </p>
 
           <div className="nx-work-grid">
@@ -870,7 +979,33 @@ export function RealisationDetailPage() {
   const { slug = '' } = useParams();
   const reglages = useReglages();
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const item = REALISATIONS_PROTOTYPE.find((r) => r.slug === slug) ?? null;
+  const [item, setItem] = useState(() => REALISATIONS_PROTOTYPE.find((r) => r.slug === slug) ?? null);
+  const [loading, setLoading] = useState(!item);
+
+  useEffect(() => {
+    const local = REALISATIONS_PROTOTYPE.find((r) => r.slug === slug) ?? null;
+    setItem(local);
+    setLoading(!local);
+    fetch(`${getApiBaseUrl()}/realisations/${slug}/`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && data.slug) {
+          setItem(data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading && !item) {
+    return (
+      <main id="contenu" className="nx-page-hero">
+        <div className="nx-container">
+          <h1 className="nx-display">Chargement…</h1>
+        </div>
+      </main>
+    );
+  }
 
   if (!item) {
     return (
@@ -887,8 +1022,11 @@ export function RealisationDetailPage() {
     );
   }
 
-  const prestation = item.expertises[0]?.slug;
-  const lightboxImages: LightboxImage[] = item.visuels.map((v) => ({
+  const expertises = item.expertises || [];
+  const visuels = item.visuels || [];
+  const livrables = item.livrables || [];
+  const prestation = expertises[0]?.slug;
+  const lightboxImages: LightboxImage[] = visuels.map((v) => ({
     url: v.media.url,
     alt: v.media.alt,
     caption: v.legende,
@@ -901,12 +1039,14 @@ export function RealisationDetailPage() {
           <p className="nx-kicker">
             <span className="nx-kicker-dot" aria-hidden="true" />
             <span>
-              {item.categorie_label} · {item.annee}
+              {item.categorie_label || expertises[0]?.titre || 'Réalisation'}
+              {(item.annee || item.published_at) &&
+                ` · ${item.annee || new Date(item.published_at as string).getFullYear()}`}
             </span>
           </p>
           <h1 className="nx-display">{item.titre}</h1>
           <div className="nx-hero-actions" style={{ marginTop: '1.25rem' }}>
-            {item.expertises.map((e) => (
+            {expertises.map((e) => (
               <Link className="nx-pill-tag" key={e.slug} to={`/expertises/${e.slug}`}>
                 {e.titre}
               </Link>
@@ -919,10 +1059,12 @@ export function RealisationDetailPage() {
                 Client : {item.client}
               </span>
             )}
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <MapPin size={15} color="#f9a818" aria-hidden="true" />
-              {item.lieu}
-            </span>
+            {item.lieu && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                <MapPin size={15} color="#f9a818" aria-hidden="true" />
+                {item.lieu}
+              </span>
+            )}
           </div>
         </div>
       </header>
@@ -931,7 +1073,7 @@ export function RealisationDetailPage() {
         <div className="nx-container">
           <p className="nx-section-index">Galerie du projet (cliquez pour agrandir)</p>
           <div className="nx-gallery">
-            {item.visuels.map((v, idx) => (
+            {visuels.map((v, idx) => (
               <figure
                 className="nx-gallery-item"
                 key={`${v.ordre}-${v.legende}`}
@@ -986,21 +1128,27 @@ export function RealisationDetailPage() {
             </Reveal>
           </div>
 
-          <Reveal delay={140}>
-            <p className="nx-section-index" style={{ marginTop: '2.5rem' }}>
-              Livrables réalisés
-            </p>
-            <ul className="nx-livrables">
-              {item.livrables.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-            {item.credits && (
-              <p className="nx-prose" style={{ marginTop: '1.25rem', fontSize: '0.9rem' }}>
-                Crédits : {item.credits}
-              </p>
-            )}
-          </Reveal>
+          {(livrables.length > 0 || item.credits) && (
+            <Reveal delay={140}>
+              {livrables.length > 0 && (
+                <>
+                  <p className="nx-section-index" style={{ marginTop: '2.5rem' }}>
+                    Livrables réalisés
+                  </p>
+                  <ul className="nx-livrables">
+                    {livrables.map((l) => (
+                      <li key={l}>{l}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {item.credits && (
+                <p className="nx-prose" style={{ marginTop: '1.25rem', fontSize: '0.9rem' }}>
+                  Crédits : {item.credits}
+                </p>
+              )}
+            </Reveal>
+          )}
         </div>
       </section>
 
@@ -1090,7 +1238,6 @@ export function DevisPage() {
             </div>
 
             <FormulaireDevis
-              demoMode
               exemplePreRempli={forcerExemple}
               texteConfidentialite={reglages.site.texte_confidentialite}
             />
@@ -1140,24 +1287,96 @@ export function DevisPage() {
 
 export function PreviewPage() {
   const { type = '', slug = '' } = useParams();
-  const expertise =
-    type === 'expertises' || type === 'expertise'
-      ? EXPERTISES_PROTOTYPE.find((e) => e.slug === slug) ?? EXPERTISES_PROTOTYPE[0]
-      : null;
-  const realisation =
-    !expertise ? REALISATIONS_PROTOTYPE.find((r) => r.slug === slug) ?? REALISATIONS_PROTOTYPE[0] : null;
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get('token') || '';
+  const isExpertise = type === 'expertises' || type === 'expertise';
+
+  const fallbackExpertise = isExpertise
+    ? EXPERTISES_PROTOTYPE.find((e) => e.slug === slug) ?? EXPERTISES_PROTOTYPE[0]
+    : null;
+  const fallbackRealisation = !isExpertise
+    ? REALISATIONS_PROTOTYPE.find((r) => r.slug === slug) ?? REALISATIONS_PROTOTYPE[0]
+    : null;
+
+  const [data, setData] = useState<{
+    titre?: string;
+    resume?: string;
+    mission?: string;
+    contexte?: string;
+    livrables?: string | string[];
+    client?: string;
+    visuels?: { media: { url: string; alt?: string }; legende?: string }[];
+  } | null>(fallbackExpertise || fallbackRealisation);
+  const [erreur, setErreur] = useState('');
+
+  useEffect(() => {
+    const endpointType = isExpertise ? 'expertises' : 'realisations';
+    const query = token ? `?token=${encodeURIComponent(token)}` : '';
+    fetch(`${getApiBaseUrl()}/preview/${endpointType}/${slug}/${query}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Impossible de charger la prévisualisation.');
+        }
+        return res.json();
+      })
+      .then((json) => {
+        if (json && json.titre) {
+          setData(json);
+          setErreur('');
+        }
+      })
+      .catch((e: Error) => {
+        if (token) setErreur(e.message);
+      });
+  }, [isExpertise, slug, token]);
 
   return (
     <main id="contenu">
       <header className="nx-page-hero">
         <div className="nx-container">
-          <p className="nx-kicker">Prévisualisation prototype hors ligne</p>
-          <h1 className="nx-display">{expertise?.titre || realisation?.titre}</h1>
-          <p className="nx-lead">{expertise?.resume || realisation?.mission}</p>
+          <p className="nx-kicker">Prévisualisation</p>
+          <h1 className="nx-display">{data?.titre || 'Prévisualisation'}</h1>
+          <p className="nx-lead">{data?.resume || data?.mission || data?.contexte}</p>
         </div>
       </header>
       <section className="nx-band nx-band-paper">
         <div className="nx-container">
+          {erreur && (
+            <p style={{ color: '#b91c1c', marginBottom: '1rem', fontWeight: 600 }}>{erreur}</p>
+          )}
+          {data?.client && (
+            <p style={{ marginBottom: '0.75rem' }}>
+              <strong>Client :</strong> {data.client}
+            </p>
+          )}
+          {data?.contexte && (
+            <p style={{ marginBottom: '0.75rem' }}>
+              <strong>Contexte :</strong> {data.contexte}
+            </p>
+          )}
+          {data?.livrables && (
+            <p style={{ marginBottom: '1.25rem' }}>
+              <strong>Livrables :</strong>{' '}
+              {Array.isArray(data.livrables) ? data.livrables.join(', ') : data.livrables}
+            </p>
+          )}
+          {Array.isArray(data?.visuels) && data.visuels.length > 0 && (
+            <div className="nx-work-grid" style={{ marginBottom: '1.5rem' }}>
+              {data.visuels.map((v, idx) => (
+                <div key={idx} className="nx-work-card" style={{ overflow: 'hidden' }}>
+                  <div className="nx-work-thumb">
+                    <img src={v.media.url} alt={v.media.alt || data.titre || ''} />
+                  </div>
+                  {v.legende && (
+                    <div className="nx-work-body">
+                      <p className="nx-prose" style={{ margin: 0 }}>{v.legende}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           <Link className="nx-cta nx-cta-navy" to="/">
             Retour à l’accueil
           </Link>

@@ -40,7 +40,7 @@ class RealisationAdmin(ContenuEditorialAdminMixin, admin.ModelAdmin):
             'fields': ('titre', 'slug', 'status', 'est_maquette', 'expertises', 'lien_previsualisation'),
         }),
         ('Client & Autorisation', {
-            'fields': ('client', 'autorisation_citation'),
+            'fields': ('client', 'lieu', 'autorisation_citation'),
             'description': "La publication est bloquée si un client est cité sans autorisation explicite.",
         }),
         ('Récit du projet', {

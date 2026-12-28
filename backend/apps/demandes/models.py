@@ -14,9 +14,12 @@ class Demande(models.Model):
     class StatutCommercial(models.TextChoices):
         NOUVELLE = 'nouvelle', 'Nouvelle'
         EN_COURS = 'en_cours', 'En cours'
+        EN_ATTENTE = 'en_attente', 'En attente'
+        A_REVISER = 'a_reviser', 'À réviser'
         DEVIS_ENVOYE = 'devis_envoye', 'Devis envoyé'
-        GAGNEE = 'gagnee', 'Gagnée'
-        PERDUE = 'perdue', 'Perdue'
+        ACCEPTEE = 'acceptee', 'Acceptée'
+        REFUSEE = 'refusee', 'Refusée'
+        CLOTUREE = 'cloturee', 'Clôturée'
 
     class PrestationChoix(models.TextChoices):
         CONSEIL_CAMPAGNES_360 = 'conseil-campagnes-360', 'Conseil & campagnes 360°'
