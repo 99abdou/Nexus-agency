@@ -13,10 +13,15 @@ DAKAR_TZ = ZoneInfo('Africa/Dakar')
 
 
 def extraire_ip_client(request) -> str:
-    """Extrait l'IP client sans jamais la journaliser ni la stocker en clair."""
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    if x_forwarded_for:
-        return x_forwarded_for.split(',')[0].strip()
+    """
+    Extrait l'IP client sans jamais la journaliser ni la stocker en clair.
+    Ne fait confiance à X-Forwarded-For que si USE_X_FORWARDED_FOR est activé
+    (application placée derrière un reverse proxy de confiance).
+    """
+    if getattr(settings, 'USE_X_FORWARDED_FOR', False):
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR', '')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
     return request.META.get('REMOTE_ADDR', '0.0.0.0').strip()
 
 

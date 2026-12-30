@@ -153,3 +153,28 @@ export async function getMesDemandes(): Promise<ClientDemandeResume[]> {
   if (!res.ok) throw new Error('Impossible de charger vos demandes.');
   return res.json() as Promise<ClientDemandeResume[]>;
 }
+
+export async function changePassword(
+  sessionType: 'client' | 'admin',
+  currentPassword: string,
+  newPassword: string,
+  confirmPassword: string,
+): Promise<string> {
+  const res = await fetchWithSession(sessionType, '/auth/change-password/', {
+    method: 'POST',
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (data?.erreurs) {
+      const firstErr = Object.values(data.erreurs)[0];
+      throw new Error(String(firstErr || 'Erreur de validation.'));
+    }
+    throw new Error(String(data?.detail || `Impossible de modifier le mot de passe (${res.status}).`));
+  }
+  return String(data?.detail || 'Mot de passe mis à jour avec succès.');
+}

@@ -29,6 +29,15 @@ export function MediaCover({
   eager?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [media?.url]);
 
   if (!media?.url) {
     return <div className={[fallbackClassName, className].filter(Boolean).join(' ')} aria-hidden="true" />;
@@ -39,6 +48,7 @@ export function MediaCover({
 
   return (
     <img
+      ref={imgRef}
       src={media.url}
       alt={media.alt || ''}
       loading={eager ? 'eager' : 'lazy'}

@@ -27,6 +27,8 @@ export function AdminUsersPage() {
   const [role, setRole] = useState<UserRole>('commercial');
   const [password, setPassword] = useState('');
   const [erreur, setErreur] = useState('');
+  const [modalErreur, setModalErreur] = useState('');
+  const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState('');
   const inviteDialogRef = useRef<HTMLDialogElement>(null);
 
@@ -38,12 +40,19 @@ export function AdminUsersPage() {
     charger();
   }, []);
 
+  const ouvrirInvitation = () => {
+    setModalErreur('');
+    inviteDialogRef.current?.showModal();
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setErreur('');
+    setModalErreur('');
     setMessage('');
+    setEnCours(true);
     try {
-      await createAdminUser({ email, nom, role, password });
+      await createAdminUser({ email: email.trim(), nom: nom.trim(), role, password });
       setMessage('Compte utilisateur créé.');
       setEmail('');
       setNom('');
@@ -51,7 +60,9 @@ export function AdminUsersPage() {
       inviteDialogRef.current?.close();
       charger();
     } catch (err) {
-      setErreur((err as Error).message);
+      setModalErreur((err as Error).message);
+    } finally {
+      setEnCours(false);
     }
   };
 
@@ -64,7 +75,7 @@ export function AdminUsersPage() {
           <button
             type="button"
             className="nx-btn nx-btn-amber nx-btn-sm"
-            onClick={() => inviteDialogRef.current?.showModal()}
+            onClick={ouvrirInvitation}
           >
             Inviter un utilisateur
           </button>
@@ -181,20 +192,48 @@ export function AdminUsersPage() {
         </section>
       </main>
 
-      <dialog ref={inviteDialogRef} className="nx-dialog" aria-labelledby="dlg-invite-title">
+      <dialog
+        ref={inviteDialogRef}
+        className="nx-dialog"
+        aria-labelledby="dlg-invite-title"
+        onClick={(e) => {
+          if (e.target === inviteDialogRef.current) {
+            inviteDialogRef.current?.close();
+          }
+        }}
+      >
         <h2 id="dlg-invite-title" style={{ marginTop: 0 }}>Inviter un utilisateur</h2>
-        <form onSubmit={handleCreate}>
+        {modalErreur && <div className="nx-alert nx-alert-danger" role="alert">{modalErreur}</div>}
+        <form onSubmit={handleCreate} autoComplete="off">
           <div className="nx-field">
             <label htmlFor="usr-nom">Nom complet</label>
-            <input id="usr-nom" required value={nom} onChange={(e) => setNom(e.target.value)} />
+            <input
+              id="usr-nom"
+              name="nom"
+              type="text"
+              autoComplete="off"
+              placeholder="Ex. Aminata Diallo"
+              required
+              value={nom}
+              onChange={(e) => setNom(e.target.value)}
+            />
           </div>
           <div className="nx-field">
             <label htmlFor="usr-email">Adresse e-mail</label>
-            <input id="usr-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              id="usr-email"
+              name="email"
+              type="email"
+              autoComplete="off"
+              placeholder="nom@nexusagency.sn"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
           <div className="nx-field">
             <label htmlFor="usr-role">Rôle</label>
-            <select id="usr-role" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+            <select id="usr-role" name="role" value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
               <option value="admin">Administrateur</option>
               <option value="commercial">Commercial</option>
               <option value="editeur">Éditeur</option>
@@ -204,7 +243,9 @@ export function AdminUsersPage() {
             <label htmlFor="usr-pwd">Mot de passe initial (8 caractères min)</label>
             <input
               id="usr-pwd"
+              name="new-password"
               type="password"
+              autoComplete="new-password"
               minLength={8}
               required
               value={password}
@@ -215,8 +256,8 @@ export function AdminUsersPage() {
             <button type="button" className="nx-btn nx-btn-sm" onClick={() => inviteDialogRef.current?.close()}>
               Annuler
             </button>
-            <button type="submit" className="nx-btn nx-btn-amber nx-btn-sm">
-              Créer le compte
+            <button type="submit" className="nx-btn nx-btn-amber nx-btn-sm" disabled={enCours}>
+              {enCours ? 'Création...' : 'Créer le compte'}
             </button>
           </div>
         </form>

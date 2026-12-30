@@ -7,13 +7,14 @@ import {
   ExternalLink,
   Image,
   Inbox,
+  KeyRound,
   Layers,
   LayoutDashboard,
   LogOut,
   Settings,
   Users,
 } from 'lucide-react';
-import { getAdminSession, setAdminSession } from '../lib/auth';
+import { changePassword, getAdminSession, setAdminSession } from '../lib/auth';
 import {
   AdminNotificationsProvider,
   useAdminNotifications,
@@ -92,6 +93,13 @@ function AdminLayoutInner() {
   const navigate = useNavigate();
   const { totalNouvelles } = useAdminNotifications();
   const [fallbackNouvelles, setFallbackNouvelles] = React.useState<number>(0);
+  const pwdDialogRef = React.useRef<HTMLDialogElement>(null);
+  const [currentPwd, setCurrentPwd] = React.useState('');
+  const [newPwd, setNewPwd] = React.useState('');
+  const [confirmPwd, setConfirmPwd] = React.useState('');
+  const [pwdErr, setPwdErr] = React.useState('');
+  const [pwdOk, setPwdOk] = React.useState('');
+  const [pwdLoading, setPwdLoading] = React.useState(false);
 
   const role = session?.user.role;
   const isAdmin = role === 'admin';
@@ -106,6 +114,37 @@ function AdminLayoutInner() {
   const deconnecter = () => {
     setAdminSession(null);
     navigate('/admin/login');
+  };
+
+  const ouvrirModaleMotDePasse = () => {
+    setPwdErr('');
+    setPwdOk('');
+    setCurrentPwd('');
+    setNewPwd('');
+    setConfirmPwd('');
+    pwdDialogRef.current?.showModal();
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwdErr('');
+    setPwdOk('');
+    if (newPwd !== confirmPwd) {
+      setPwdErr('Les deux mots de passe ne correspondent pas.');
+      return;
+    }
+    setPwdLoading(true);
+    try {
+      const msg = await changePassword('admin', currentPwd, newPwd, confirmPwd);
+      setPwdOk(msg);
+      setCurrentPwd('');
+      setNewPwd('');
+      setConfirmPwd('');
+    } catch (err) {
+      setPwdErr((err as Error).message);
+    } finally {
+      setPwdLoading(false);
+    }
   };
 
   return (
@@ -207,6 +246,10 @@ function AdminLayoutInner() {
             <ExternalLink size={15} aria-hidden="true" />
             <span>Voir le site</span>
           </Link>
+          <button type="button" className="nx-sidebar-btn" onClick={ouvrirModaleMotDePasse}>
+            <KeyRound size={15} aria-hidden="true" />
+            <span>Mot de passe</span>
+          </button>
           <button type="button" className="nx-sidebar-btn" onClick={deconnecter}>
             <LogOut size={15} aria-hidden="true" />
             <span>Se déconnecter</span>
@@ -218,6 +261,69 @@ function AdminLayoutInner() {
         <NexusMark className="nx-watermark nx-watermark-admin" stroke="#F9A818" dots="#0F1C36" />
         <Outlet />
       </div>
+
+      <dialog
+        ref={pwdDialogRef}
+        className="nx-dialog"
+        aria-labelledby="dlg-pwd-title"
+        onClick={(e) => {
+          if (e.target === pwdDialogRef.current) {
+            pwdDialogRef.current?.close();
+          }
+        }}
+      >
+        <h2 id="dlg-pwd-title" style={{ marginTop: 0 }}>Changer mon mot de passe</h2>
+        {pwdOk && <div className="nx-alert nx-alert-ok" role="status">{pwdOk}</div>}
+        {pwdErr && <div className="nx-alert nx-alert-danger" role="alert">{pwdErr}</div>}
+        <form onSubmit={handleChangePassword} autoComplete="off">
+          <div className="nx-field">
+            <label htmlFor="pwd-current">Mot de passe actuel</label>
+            <input
+              id="pwd-current"
+              name="current-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={currentPwd}
+              onChange={(e) => setCurrentPwd(e.target.value)}
+            />
+          </div>
+          <div className="nx-field">
+            <label htmlFor="pwd-new">Nouveau mot de passe (8 caractères min)</label>
+            <input
+              id="pwd-new"
+              name="new-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={newPwd}
+              onChange={(e) => setNewPwd(e.target.value)}
+            />
+          </div>
+          <div className="nx-field">
+            <label htmlFor="pwd-confirm">Confirmer le nouveau mot de passe</label>
+            <input
+              id="pwd-confirm"
+              name="confirm-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={confirmPwd}
+              onChange={(e) => setConfirmPwd(e.target.value)}
+            />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+            <button type="button" className="nx-btn nx-btn-sm" onClick={() => pwdDialogRef.current?.close()}>
+              Fermer
+            </button>
+            <button type="submit" className="nx-btn nx-btn-amber nx-btn-sm" disabled={pwdLoading}>
+              {pwdLoading ? 'Enregistrement...' : 'Mettre à jour'}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }

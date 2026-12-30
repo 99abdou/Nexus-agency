@@ -1,8 +1,16 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from apps.demandes.models import Demande, HistoriqueDemande, NoteDemande
+from apps.demandes.models import (
+    Demande,
+    EchangeDemande,
+    HistoriqueDemande,
+    NoteDemande,
+    PropositionDemande,
+    RappelDemande,
+)
 from apps.expertises.models import Expertise, StatutPublication
 from apps.media_library.models import Media
 from apps.realisations.models import Realisation, RealisationVideo, RealisationVisuel
@@ -38,11 +46,150 @@ class HistoriqueDemandeSerializer(serializers.ModelSerializer):
         return obj.auteur.nom or obj.auteur.email
 
 
+class EchangeDemandeSerializer(serializers.ModelSerializer):
+    auteur_nom = serializers.SerializerMethodField()
+    canal_libelle = serializers.CharField(source='get_canal_display', read_only=True)
+
+    class Meta:
+        model = EchangeDemande
+        fields = (
+            'id',
+            'auteur',
+            'auteur_nom',
+            'canal',
+            'canal_libelle',
+            'resume',
+            'date_echange',
+            'created_at',
+        )
+        read_only_fields = ('id', 'auteur', 'auteur_nom', 'canal_libelle', 'created_at')
+
+    def get_auteur_nom(self, obj):
+        if not obj.auteur:
+            return 'Équipe'
+        return obj.auteur.nom or obj.auteur.email
+
+
+class PropositionDemandeSerializer(serializers.ModelSerializer):
+    auteur_nom = serializers.SerializerMethodField()
+    statut_libelle = serializers.CharField(source='get_statut_display', read_only=True)
+    fichier_document_url = serializers.SerializerMethodField()
+    fichier_document_nom = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PropositionDemande
+        fields = (
+            'id',
+            'auteur',
+            'auteur_nom',
+            'titre',
+            'montant_fcfa',
+            'validite_jusqu_au',
+            'details',
+            'lien_document',
+            'fichier_document',
+            'fichier_document_url',
+            'fichier_document_nom',
+            'statut',
+            'statut_libelle',
+            'created_at',
+            'updated_at',
+        )
+        read_only_fields = (
+            'id',
+            'auteur',
+            'auteur_nom',
+            'fichier_document_url',
+            'fichier_document_nom',
+            'statut_libelle',
+            'created_at',
+            'updated_at',
+        )
+
+    def validate_fichier_document(self, value):
+        if not value:
+            return value
+        max_size = 15 * 1024 * 1024
+        if value.size > max_size:
+            raise serializers.ValidationError("Le fichier ne doit pas dépasser 15 Mo.")
+        allowed_ext = ('.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.png', '.jpg', '.jpeg')
+        lower_name = value.name.lower()
+        if not lower_name.endswith(allowed_ext):
+            raise serializers.ValidationError(
+                "Format non autorisé. Formats acceptés : PDF, Office ou image."
+            )
+        # Vérification basique de la signature (magic bytes) contre les fichiers exécutables déguisés
+        head = value.read(8)
+        value.seek(0)
+        if head.startswith((b'MZ', b'\x7fELF', b'#!')):
+            raise serializers.ValidationError("Contenu de fichier refusé pour des raisons de sécurité.")
+        if lower_name.endswith('.pdf') and not head.startswith(b'%PDF-'):
+            raise serializers.ValidationError("Le fichier PDF semble invalide ou corrompu.")
+        return value
+
+    def get_auteur_nom(self, obj):
+        if not obj.auteur:
+            return 'Équipe'
+        return obj.auteur.nom or obj.auteur.email
+
+    def get_fichier_document_url(self, obj):
+        if not obj.fichier_document:
+            return ''
+        url = obj.fichier_document.url
+        request = self.context.get('request')
+        if request is not None:
+            return request.build_absolute_uri(url)
+        return url
+
+    def get_fichier_document_nom(self, obj):
+        if not obj.fichier_document:
+            return ''
+        return obj.fichier_document.name.rsplit('/', 1)[-1]
+
+
+class RappelDemandeSerializer(serializers.ModelSerializer):
+    responsable_nom = serializers.SerializerMethodField()
+    cree_par_nom = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RappelDemande
+        fields = (
+            'id',
+            'responsable',
+            'responsable_nom',
+            'cree_par_nom',
+            'date_rappel',
+            'motif',
+            'effectue',
+            'effectue_at',
+            'created_at',
+        )
+        read_only_fields = ('id', 'responsable_nom', 'cree_par_nom', 'effectue_at', 'created_at')
+
+    def get_responsable_nom(self, obj):
+        if not obj.responsable:
+            return 'Non assigné'
+        return obj.responsable.nom or obj.responsable.email
+
+    def get_cree_par_nom(self, obj):
+        if not obj.cree_par:
+            return 'Système'
+        return obj.cree_par.nom or obj.cree_par.email
+
+    def validate_responsable(self, value):
+        if value is not None and not value.is_staff:
+            raise serializers.ValidationError("Seul un membre de l'équipe peut être responsable d'un rappel.")
+        return value
+
+
 class AdminDemandeSerializer(serializers.ModelSerializer):
     prestation_libelle = serializers.CharField(source='get_prestation_display', read_only=True)
     statut_commercial_libelle = serializers.CharField(source='get_statut_commercial_display', read_only=True)
     assignee_a_nom = serializers.SerializerMethodField()
     notes_internes = NoteDemandeSerializer(many=True, read_only=True)
+    echanges = EchangeDemandeSerializer(many=True, read_only=True)
+    propositions = PropositionDemandeSerializer(many=True, read_only=True)
+    rappels = RappelDemandeSerializer(many=True, read_only=True)
     historique = HistoriqueDemandeSerializer(many=True, read_only=True)
 
     class Meta:
@@ -73,6 +220,9 @@ class AdminDemandeSerializer(serializers.ModelSerializer):
             'notification_envoyee_at',
             'notification_maj_at',
             'notes_internes',
+            'echanges',
+            'propositions',
+            'rappels',
             'historique',
             'created_at',
         )
@@ -296,6 +446,13 @@ class AdminUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ('id', 'email', 'nom', 'role', 'is_active', 'password', 'date_joined', 'last_login')
         read_only_fields = ('id', 'date_joined', 'last_login')
+
+    def validate_password(self, value):
+        try:
+            validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value
 
     def create(self, validated_data):
         password = validated_data.pop('password', None)

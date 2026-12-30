@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.core.validators import MinValueValidator
+from django.utils import timezone
 
 
 class Demande(models.Model):
@@ -161,3 +162,135 @@ class HistoriqueDemande(models.Model):
 
     def __str__(self):
         return f"{self.demande.reference} — {self.action}"
+
+
+class EchangeDemande(models.Model):
+    """Échange commercial enregistré avec le client (appel, e-mail, WhatsApp, réunion)."""
+
+    class Canal(models.TextChoices):
+        APPEL = 'appel', 'Appel téléphonique'
+        EMAIL = 'email', 'E-mail'
+        WHATSAPP = 'whatsapp', 'WhatsApp'
+        REUNION = 'reunion', 'Réunion'
+        AUTRE = 'autre', 'Autre'
+
+    demande = models.ForeignKey(
+        Demande,
+        verbose_name='Demande',
+        on_delete=models.CASCADE,
+        related_name='echanges',
+    )
+    auteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Auteur',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='echanges_demandes',
+    )
+    canal = models.CharField('Canal', max_length=20, choices=Canal.choices, default=Canal.APPEL)
+    resume = models.TextField("Résumé de l'échange", max_length=2000)
+    date_echange = models.DateTimeField("Date de l'échange", default=timezone.now)
+    created_at = models.DateTimeField('Enregistré le', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Échange commercial'
+        verbose_name_plural = 'Échanges commerciaux'
+        ordering = ['-date_echange', '-created_at']
+
+    def __str__(self):
+        return f"{self.demande.reference} — {self.get_canal_display()}"
+
+
+class PropositionDemande(models.Model):
+    """Proposition commerciale / devis associé à une demande."""
+
+    class Statut(models.TextChoices):
+        BROUILLON = 'brouillon', 'Brouillon'
+        ENVOYEE = 'envoyee', 'Envoyée'
+        ACCEPTEE = 'acceptee', 'Acceptée'
+        REFUSEE = 'refusee', 'Refusée'
+
+    demande = models.ForeignKey(
+        Demande,
+        verbose_name='Demande',
+        on_delete=models.CASCADE,
+        related_name='propositions',
+    )
+    auteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Auteur',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='propositions_demandes',
+    )
+    titre = models.CharField('Titre / Référence', max_length=160)
+    montant_fcfa = models.PositiveBigIntegerField(
+        'Montant proposé (FCFA)',
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+    )
+    validite_jusqu_au = models.DateField("Valide jusqu'au", null=True, blank=True)
+    details = models.TextField('Détails / Conditions', max_length=3000, blank=True)
+    lien_document = models.URLField('Lien document / PDF', max_length=500, blank=True)
+    fichier_document = models.FileField(
+        'Document / PDF joint',
+        upload_to='propositions/%Y/%m/',
+        null=True,
+        blank=True,
+    )
+    statut = models.CharField(
+        'Statut',
+        max_length=20,
+        choices=Statut.choices,
+        default=Statut.BROUILLON,
+    )
+    created_at = models.DateTimeField('Créée le', auto_now_add=True)
+    updated_at = models.DateTimeField('Mise à jour le', auto_now=True)
+
+    class Meta:
+        verbose_name = 'Proposition commerciale'
+        verbose_name_plural = 'Propositions commerciales'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.demande.reference} — {self.titre}"
+
+
+class RappelDemande(models.Model):
+    """Rappel programmé pour relancer un client ou suivre une demande."""
+
+    demande = models.ForeignKey(
+        Demande,
+        verbose_name='Demande',
+        on_delete=models.CASCADE,
+        related_name='rappels',
+    )
+    responsable = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Responsable',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='rappels_demandes',
+    )
+    cree_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name='Créé par',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='rappels_crees',
+    )
+    date_rappel = models.DateTimeField('Date et heure du rappel', db_index=True)
+    motif = models.CharField('Motif / Action prévue', max_length=255)
+    effectue = models.BooleanField('Effectué', default=False, db_index=True)
+    effectue_at = models.DateTimeField('Effectué le', null=True, blank=True)
+    created_at = models.DateTimeField('Créé le', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Rappel commercial'
+        verbose_name_plural = 'Rappels commerciaux'
+        ordering = ['effectue', 'date_rappel']
+
+    def __str__(self):
+        return f"{self.demande.reference} — {self.motif}"

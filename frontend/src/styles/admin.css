@@ -1118,6 +1118,7 @@ html:has(.nx-login-root) #root {
 .nx-field input,
 .nx-field select,
 .nx-field textarea {
+  box-sizing: border-box;
   width: 100%;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--nx-input-border);
@@ -1268,12 +1269,16 @@ html:has(.nx-login-root) #root {
 }
 
 .nx-dialog {
+  box-sizing: border-box;
+  background: #ffffff;
+  color: var(--nx-text);
   border: none;
   border-radius: var(--nx-radius);
   padding: 1.5rem;
   max-width: 540px;
   width: calc(100% - 2rem);
   box-shadow: var(--nx-shadow-lg);
+  pointer-events: auto;
 }
 
 .nx-dialog::backdrop {
