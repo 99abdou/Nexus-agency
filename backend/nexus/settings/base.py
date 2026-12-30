@@ -58,6 +58,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'lib.middleware.SecurityHeadersMiddleware',
     'lib.middleware.RobotsIndexMiddleware',
     'lib.middleware.AdminLoginRateLimitMiddleware',
 ]
@@ -162,10 +163,42 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='no-reply@nexusagency.sn'
 NOTIFICATION_EMAIL = env('NOTIFICATION_EMAIL', default='nexusagency.sn@gmail.com')
 
 # Paramètres NEXUS custom
+USE_X_FORWARDED_FOR = env.bool('USE_X_FORWARDED_FOR', default=False)
 ANTI_SPAM_SALT = env('ANTI_SPAM_SALT', default='nexus-salt-default')
 RATE_LIMIT_DEVIS_REQUESTS = env.int('RATE_LIMIT_DEVIS_REQUESTS', default=5)
 RATE_LIMIT_DEVIS_DURATION_MINUTES = env.int('RATE_LIMIT_DEVIS_DURATION_MINUTES', default=15)
 ROBOTS_INDEXING_ENABLED = env.bool('ROBOTS_INDEXING_ENABLED', default=False)
+
+# En-têtes et cookies de sécurité (durcis davantage en production)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+
+# Journalisation de sécurité (sans donnée personnelle, mot de passe ni IP en clair)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'security': {
+            'format': '[{asctime}] {levelname} {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'security',
+        },
+    },
+    'loggers': {
+        'nexus.security': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+    },
+}
 
 # Limitation des tentatives de connexion admin (côté middleware / DRF)
 LOGIN_MAX_ATTEMPTS = env.int('LOGIN_MAX_ATTEMPTS', default=5)

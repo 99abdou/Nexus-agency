@@ -21,6 +21,7 @@ from lib.email_service import planifier_notification_demande
 from lib.reference import generer_code_reference
 
 logger = logging.getLogger('nexus.devis')
+security_logger = logging.getLogger('nexus.security')
 
 
 class DevisCreateView(APIView):
@@ -39,6 +40,10 @@ class DevisCreateView(APIView):
         max_req = getattr(settings, 'RATE_LIMIT_DEVIS_REQUESTS', 5)
         fenetre_min = getattr(settings, 'RATE_LIMIT_DEVIS_DURATION_MINUTES', 15)
         if not verifier_et_incrementer_rate_limit(empreinte, max_req, fenetre_min):
+            security_logger.warning(
+                "Rate limit devis atteint (empreinte=%s)",
+                empreinte[:12],
+            )
             return Response(
                 {'detail': 'Trop de tentatives. Veuillez réessayer dans quelques minutes.'},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -56,6 +61,10 @@ class DevisCreateView(APIView):
 
         # 3. Protection anti-spam par champ piège (honeypot)
         if data.get('website'):
+            security_logger.warning(
+                "Honeypot devis déclenché (empreinte=%s)",
+                empreinte[:12],
+            )
             return Response(
                 {'erreurs': {'global': 'Soumission refusée par la protection anti-spam.'}},
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,

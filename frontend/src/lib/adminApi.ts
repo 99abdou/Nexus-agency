@@ -10,6 +10,49 @@ export type StatutCommercial =
   | 'refusee'
   | 'cloturee';
 
+export type CanalEchange = 'appel' | 'email' | 'whatsapp' | 'reunion' | 'autre';
+export type StatutProposition = 'brouillon' | 'envoyee' | 'acceptee' | 'refusee';
+
+export interface EchangeDemande {
+  id: number;
+  auteur: number | null;
+  auteur_nom: string;
+  canal: CanalEchange;
+  canal_libelle: string;
+  resume: string;
+  date_echange: string;
+  created_at: string;
+}
+
+export interface PropositionDemande {
+  id: number;
+  auteur: number | null;
+  auteur_nom: string;
+  titre: string;
+  montant_fcfa: number | null;
+  validite_jusqu_au: string | null;
+  details: string;
+  lien_document: string;
+  fichier_document_url?: string;
+  fichier_document_nom?: string;
+  statut: StatutProposition;
+  statut_libelle: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RappelDemande {
+  id: number;
+  responsable: number | null;
+  responsable_nom: string;
+  cree_par_nom: string;
+  date_rappel: string;
+  motif: string;
+  effectue: boolean;
+  effectue_at: string | null;
+  created_at: string;
+}
+
 export interface NoteDemande {
   id: number;
   auteur: number | null;
@@ -50,6 +93,9 @@ export interface AdminDemande {
   notification_tentatives: number;
   notification_envoyee_at: string | null;
   notes_internes: NoteDemande[];
+  echanges?: EchangeDemande[];
+  propositions?: PropositionDemande[];
+  rappels?: RappelDemande[];
   historique: HistoriqueDemande[];
   created_at: string;
 }
@@ -302,6 +348,112 @@ export async function ajouterNoteAdminDemande(id: number, contenu: string): Prom
   const res = await fetchWithSession('admin', `/admin/demandes/${id}/notes/`, {
     method: 'POST',
     body: JSON.stringify({ contenu }),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function ajouterEchangeAdminDemande(
+  id: number,
+  payload: { canal: CanalEchange; resume: string; date_echange?: string },
+): Promise<AdminDemande> {
+  const res = await fetchWithSession('admin', `/admin/demandes/${id}/echanges/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function ajouterPropositionAdminDemande(
+  id: number,
+  payload: {
+    titre: string;
+    montant_fcfa?: number | null;
+    validite_jusqu_au?: string | null;
+    details?: string;
+    lien_document?: string;
+    fichier_document?: File | null;
+    statut?: StatutProposition;
+  },
+): Promise<AdminDemande> {
+  const formData = new FormData();
+  formData.append('titre', payload.titre);
+  if (payload.montant_fcfa !== undefined && payload.montant_fcfa !== null) {
+    formData.append('montant_fcfa', String(payload.montant_fcfa));
+  }
+  if (payload.validite_jusqu_au) {
+    formData.append('validite_jusqu_au', payload.validite_jusqu_au);
+  }
+  if (payload.details) {
+    formData.append('details', payload.details);
+  }
+  if (payload.lien_document) {
+    formData.append('lien_document', payload.lien_document);
+  }
+  if (payload.statut) {
+    formData.append('statut', payload.statut);
+  }
+  if (payload.fichier_document) {
+    formData.append('fichier_document', payload.fichier_document);
+  }
+  const res = await fetchWithSession('admin', `/admin/demandes/${id}/propositions/`, {
+    method: 'POST',
+    body: formData,
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function updatePropositionAdminDemande(
+  id: number,
+  propId: number,
+  payload: Partial<{
+    titre: string;
+    montant_fcfa: number | null;
+    validite_jusqu_au: string | null;
+    details: string;
+    lien_document: string;
+    statut: StatutProposition;
+  }>,
+): Promise<AdminDemande> {
+  const res = await fetchWithSession('admin', `/admin/demandes/${id}/propositions/${propId}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function deletePropositionAdminDemande(id: number, propId: number): Promise<AdminDemande> {
+  const res = await fetchWithSession('admin', `/admin/demandes/${id}/propositions/${propId}/`, {
+    method: 'DELETE',
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function ajouterRappelAdminDemande(
+  id: number,
+  payload: { date_rappel: string; motif: string; responsable?: number | null },
+): Promise<AdminDemande> {
+  const res = await fetchWithSession('admin', `/admin/demandes/${id}/rappels/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function updateRappelAdminDemande(
+  id: number,
+  rappelId: number,
+  payload: Partial<{ effectue: boolean; date_rappel: string; motif: string; responsable: number | null }>,
+): Promise<AdminDemande> {
+  const res = await fetchWithSession('admin', `/admin/demandes/${id}/rappels/${rappelId}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return parseJsonOrThrow(res);
+}
+
+export async function deleteRappelAdminDemande(id: number, rappelId: number): Promise<AdminDemande> {
+  const res = await fetchWithSession('admin', `/admin/demandes/${id}/rappels/${rappelId}/`, {
+    method: 'DELETE',
   });
   return parseJsonOrThrow(res);
 }

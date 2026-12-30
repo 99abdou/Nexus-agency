@@ -21,9 +21,19 @@ from api.v1.serializers.admin import (
     AdminReglageAgenceSerializer,
     AdminReglageSiteSerializer,
     AdminUserSerializer,
+    EchangeDemandeSerializer,
     NoteDemandeSerializer,
+    PropositionDemandeSerializer,
+    RappelDemandeSerializer,
 )
-from apps.demandes.models import Demande, HistoriqueDemande, NoteDemande
+from apps.demandes.models import (
+    Demande,
+    EchangeDemande,
+    HistoriqueDemande,
+    NoteDemande,
+    PropositionDemande,
+    RappelDemande,
+)
 from apps.expertises.models import Expertise, StatutPublication
 from apps.media_library.models import Media
 from apps.realisations.models import Realisation
@@ -265,6 +275,20 @@ class AdminDemandeListView(APIView):
         })
 
 
+def _charger_demande_detail(pk):
+    return get_object_or_404(
+        Demande.objects.select_related('assignee_a').prefetch_related(
+            'notes_internes__auteur',
+            'echanges__auteur',
+            'propositions__auteur',
+            'rappels__responsable',
+            'rappels__cree_par',
+            'historique__auteur',
+        ),
+        pk=pk,
+    )
+
+
 class AdminDemandeDetailView(APIView):
     """
     GET / PATCH /api/v1/admin/demandes/<pk>/ — admin et commercial
@@ -277,13 +301,8 @@ class AdminDemandeDetailView(APIView):
         return [IsAdminOrCommercial()]
 
     def get(self, request, pk):
-        demande = get_object_or_404(
-            Demande.objects.select_related('assignee_a').prefetch_related(
-                'notes_internes__auteur', 'historique__auteur'
-            ),
-            pk=pk,
-        )
-        return Response(AdminDemandeSerializer(demande).data)
+        demande = _charger_demande_detail(pk)
+        return Response(AdminDemandeSerializer(demande, context={'request': request}).data)
 
     def patch(self, request, pk):
         demande = get_object_or_404(Demande, pk=pk)
@@ -312,9 +331,7 @@ class AdminDemandeDetailView(APIView):
                 action=f"Prise en charge / assignation : {nom_cible}.",
             )
 
-        demande = Demande.objects.select_related('assignee_a').prefetch_related(
-            'notes_internes__auteur', 'historique__auteur'
-        ).get(pk=demande.pk)
+        demande = _charger_demande_detail(demande.pk)
         return Response(AdminDemandeSerializer(demande).data)
 
     def delete(self, request, pk):
@@ -342,10 +359,153 @@ class AdminDemandeNoteCreateView(APIView):
             auteur=request.user,
             action="Note interne ajoutée.",
         )
-        demande = Demande.objects.select_related('assignee_a').prefetch_related(
-            'notes_internes__auteur', 'historique__auteur'
-        ).get(pk=demande.pk)
+        demande = _charger_demande_detail(demande.pk)
         return Response(AdminDemandeSerializer(demande).data, status=status.HTTP_201_CREATED)
+
+
+class AdminDemandeEchangeCreateView(APIView):
+    """POST /api/v1/admin/demandes/<pk>/echanges/ — admin et commercial."""
+
+    permission_classes = [IsAdminOrCommercial]
+
+    def post(self, request, pk):
+        demande = get_object_or_404(Demande, pk=pk)
+        serializer = EchangeDemandeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        echange = serializer.save(demande=demande, auteur=request.user)
+        HistoriqueDemande.objects.create(
+            demande=demande,
+            auteur=request.user,
+            action=f"Échange enregistré ({echange.get_canal_display()}).",
+        )
+        demande = _charger_demande_detail(demande.pk)
+        return Response(AdminDemandeSerializer(demande).data, status=status.HTTP_201_CREATED)
+
+
+class AdminDemandePropositionCreateView(APIView):
+    """POST /api/v1/admin/demandes/<pk>/propositions/ — admin et commercial."""
+
+    permission_classes = [IsAdminOrCommercial]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def post(self, request, pk):
+        demande = get_object_or_404(Demande, pk=pk)
+        serializer = PropositionDemandeSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        prop = serializer.save(demande=demande, auteur=request.user)
+        montant_txt = f" ({prop.montant_fcfa:,} FCFA)".replace(',', ' ') if prop.montant_fcfa else ''
+        HistoriqueDemande.objects.create(
+            demande=demande,
+            auteur=request.user,
+            action=f"Proposition enregistrée : « {prop.titre} »{montant_txt} — {prop.get_statut_display()}.",
+        )
+        demande = _charger_demande_detail(demande.pk)
+        return Response(
+            AdminDemandeSerializer(demande, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AdminDemandePropositionDetailView(APIView):
+    """PATCH / DELETE /api/v1/admin/demandes/<pk>/propositions/<prop_id>/ — admin et commercial."""
+
+    permission_classes = [IsAdminOrCommercial]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def patch(self, request, pk, prop_id):
+        demande = get_object_or_404(Demande, pk=pk)
+        prop = get_object_or_404(PropositionDemande, pk=prop_id, demande=demande)
+        ancien_statut = prop.statut
+        serializer = PropositionDemandeSerializer(
+            prop, data=request.data, partial=True, context={'request': request}
+        )
+        serializer.is_valid(raise_exception=True)
+        prop = serializer.save()
+        if prop.statut != ancien_statut:
+            HistoriqueDemande.objects.create(
+                demande=demande,
+                auteur=request.user,
+                action=f"Proposition « {prop.titre} » passée à « {prop.get_statut_display()} ».",
+            )
+        demande = _charger_demande_detail(demande.pk)
+        return Response(AdminDemandeSerializer(demande, context={'request': request}).data)
+
+    def delete(self, request, pk, prop_id):
+        demande = get_object_or_404(Demande, pk=pk)
+        prop = get_object_or_404(PropositionDemande, pk=prop_id, demande=demande)
+        titre = prop.titre
+        if prop.fichier_document:
+            prop.fichier_document.delete(save=False)
+        prop.delete()
+        HistoriqueDemande.objects.create(
+            demande=demande,
+            auteur=request.user,
+            action=f"Proposition « {titre} » supprimée.",
+        )
+        demande = _charger_demande_detail(demande.pk)
+        return Response(AdminDemandeSerializer(demande, context={'request': request}).data)
+
+
+class AdminDemandeRappelCreateView(APIView):
+    """POST /api/v1/admin/demandes/<pk>/rappels/ — admin et commercial."""
+
+    permission_classes = [IsAdminOrCommercial]
+
+    def post(self, request, pk):
+        demande = get_object_or_404(Demande, pk=pk)
+        serializer = RappelDemandeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        responsable = serializer.validated_data.get('responsable') or demande.assignee_a or request.user
+        rappel = serializer.save(
+            demande=demande,
+            responsable=responsable,
+            cree_par=request.user,
+        )
+        HistoriqueDemande.objects.create(
+            demande=demande,
+            auteur=request.user,
+            action=f"Rappel programmé : « {rappel.motif} » ({rappel.date_rappel.strftime('%d/%m/%Y %H:%M')}).",
+        )
+        demande = _charger_demande_detail(demande.pk)
+        return Response(AdminDemandeSerializer(demande).data, status=status.HTTP_201_CREATED)
+
+
+class AdminDemandeRappelDetailView(APIView):
+    """PATCH / DELETE /api/v1/admin/demandes/<pk>/rappels/<rappel_id>/ — admin et commercial."""
+
+    permission_classes = [IsAdminOrCommercial]
+
+    def patch(self, request, pk, rappel_id):
+        demande = get_object_or_404(Demande, pk=pk)
+        rappel = get_object_or_404(RappelDemande, pk=rappel_id, demande=demande)
+        ancien_effectue = rappel.effectue
+        serializer = RappelDemandeSerializer(rappel, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        rappel = serializer.save()
+        if rappel.effectue != ancien_effectue:
+            rappel.effectue_at = timezone.now() if rappel.effectue else None
+            rappel.save(update_fields=['effectue_at'])
+            etat_txt = 'effectué' if rappel.effectue else 'rouvert'
+            HistoriqueDemande.objects.create(
+                demande=demande,
+                auteur=request.user,
+                action=f"Rappel « {rappel.motif} » marqué comme {etat_txt}.",
+            )
+        demande = _charger_demande_detail(demande.pk)
+        return Response(AdminDemandeSerializer(demande).data)
+
+    def delete(self, request, pk, rappel_id):
+        demande = get_object_or_404(Demande, pk=pk)
+        rappel = get_object_or_404(RappelDemande, pk=rappel_id, demande=demande)
+        motif = rappel.motif
+        rappel.delete()
+        HistoriqueDemande.objects.create(
+            demande=demande,
+            auteur=request.user,
+            action=f"Rappel « {motif} » supprimé.",
+        )
+        demande = _charger_demande_detail(demande.pk)
+        return Response(AdminDemandeSerializer(demande).data)
 
 
 class AdminDemandeExportCSVView(APIView):

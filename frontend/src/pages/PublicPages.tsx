@@ -7,13 +7,33 @@ gsap.registerPlugin(ScrollTrigger);
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
+  CalendarCheck,
+  Clapperboard,
   Clock,
+  Gift,
   Layers,
+  Layout,
   MapPin,
+  Package,
+  Palette,
   Printer,
+  Search,
+  Shirt,
+  Signpost,
   Sparkles,
+  Target,
+  Tent,
+  Truck,
+  Video,
+  Wand2,
   ZoomIn,
+  type LucideIcon,
 } from 'lucide-react';
+import {
+  LIVRABLES_ETAPES_PAR_EXPERTISE,
+  type LivrableIconKey,
+} from '../data/livrablesEtapes';
 import FormulaireDevis from '../../components/devis/FormulaireDevis';
 import { getApiBaseUrl } from '../../lib/config';
 import {
@@ -654,7 +674,19 @@ export function ExpertisesPage() {
       .then((data) => {
         const list = Array.isArray(data) ? data : data?.results;
         if (Array.isArray(list) && list.length > 0) {
-          setExpertises(list);
+          setExpertises(
+            list.map((apiExp) => {
+              const fallback = EXPERTISES_PROTOTYPE.find((p) => p.slug === apiExp.slug);
+              return {
+                ...(fallback || {}),
+                ...apiExp,
+                visuel_principal: apiExp.visuel_principal || fallback?.visuel_principal,
+                delai_moyen: apiExp.delai_moyen || fallback?.delai_moyen || 'Sur devis',
+                accroche: apiExp.accroche || fallback?.accroche || apiExp.resume,
+                points_cles: apiExp.points_cles || fallback?.points_cles || [],
+              };
+            }),
+          );
         }
       })
       .catch(() => {});
@@ -710,6 +742,27 @@ export function ExpertisesPage() {
     </main>
   );
 }
+
+const LIVRABLE_ICONS: Record<LivrableIconKey, LucideIcon> = {
+  search: Search,
+  target: Target,
+  calendar: CalendarCheck,
+  palette: Palette,
+  book: BookOpen,
+  layout: Layout,
+  layers: Layers,
+  printer: Printer,
+  sparkles: Sparkles,
+  clapperboard: Clapperboard,
+  video: Video,
+  wand: Wand2,
+  gift: Gift,
+  shirt: Shirt,
+  package: Package,
+  tent: Tent,
+  signpost: Signpost,
+  truck: Truck,
+};
 
 export function ExpertiseDetailPage() {
   const { slug = '' } = useParams();
@@ -792,15 +845,77 @@ export function ExpertiseDetailPage() {
 
       <section className="nx-band nx-band-white">
         <div className="nx-container">
-          <Reveal>
-            <p className="nx-section-index">Livrables possibles</p>
-            <h2 className="nx-section-title">{expertise.accroche}</h2>
-            <ul className="nx-livrables" style={{ marginTop: '1.75rem' }}>
-              {expertise.livrables.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-          </Reveal>
+          {(() => {
+            const configEtapes = LIVRABLES_ETAPES_PAR_EXPERTISE[expertise.slug];
+            if (!configEtapes) {
+              return (
+                <Reveal>
+                  <p className="nx-section-index">Livrables possibles</p>
+                  <h2 className="nx-section-title">{expertise.accroche}</h2>
+                  <ul className="nx-livrables" style={{ marginTop: '1.75rem' }}>
+                    {expertise.livrables.map((l) => (
+                      <li key={l}>{l}</li>
+                    ))}
+                  </ul>
+                </Reveal>
+              );
+            }
+            return (
+              <Reveal>
+                <div className="nx-deliv-header">
+                  <div>
+                    <p className="nx-section-index">Livrables possibles</p>
+                    <h2 className="nx-section-title">Ce que vous recevez</h2>
+                  </div>
+                  <p className="nx-deliv-intro">{configEtapes.intro}</p>
+                </div>
+
+                <div className="nx-deliv-grid">
+                  {configEtapes.etapes.map((etape) => {
+                    const IconComp = LIVRABLE_ICONS[etape.icon];
+                    return (
+                      <article
+                        key={etape.num}
+                        className={`nx-deliv-card ${etape.featured ? 'is-featured' : ''}`}
+                      >
+                        <div className="nx-deliv-card-top">
+                          <span className="nx-deliv-icon" aria-hidden="true">
+                            <IconComp size={20} />
+                          </span>
+                          <span className="nx-deliv-num" aria-hidden="true">
+                            {etape.num}
+                          </span>
+                        </div>
+                        <h3 className="nx-deliv-card-title">{etape.titre}</h3>
+                        <p className="nx-deliv-card-desc">{etape.description}</p>
+                        <hr className="nx-deliv-divider" />
+                        <ul className="nx-deliv-list">
+                          {etape.points.map((pt) => (
+                            <li key={pt}>{pt}</li>
+                          ))}
+                        </ul>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                <div className="nx-deliv-callout">
+                  <div>
+                    <h3 className="nx-deliv-callout-title">
+                      Un besoin qui ne rentre pas dans ces cases ?
+                    </h3>
+                    <p className="nx-deliv-callout-desc">
+                      Décrivez-le nous, nous composons la mission avec vous.
+                    </p>
+                  </div>
+                  <Link className="nx-cta nx-cta-amber" to={`/devis?prestation=${expertise.slug}`}>
+                    <span>Demander un devis</span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </Link>
+                </div>
+              </Reveal>
+            );
+          })()}
 
           {expertise.est_nexus_one && (
             <Reveal delay={90}>

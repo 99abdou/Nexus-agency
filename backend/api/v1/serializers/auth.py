@@ -87,6 +87,53 @@ class LoginSerializer(StrictFieldsMixin, serializers.Serializer):
     )
 
 
+class ChangePasswordSerializer(StrictFieldsMixin, serializers.Serializer):
+    current_password = serializers.CharField(
+        write_only=True,
+        required=True,
+        allow_blank=False,
+        error_messages={
+            'required': 'Le mot de passe actuel est obligatoire.',
+            'blank': 'Le mot de passe actuel est obligatoire.',
+        },
+    )
+    new_password = serializers.CharField(
+        write_only=True,
+        min_length=8,
+        max_length=128,
+        required=True,
+        error_messages={
+            'required': 'Le nouveau mot de passe est obligatoire.',
+            'min_length': 'Le nouveau mot de passe doit contenir au moins 8 caractères.',
+        },
+    )
+    confirm_password = serializers.CharField(
+        write_only=True,
+        required=True,
+        allow_blank=False,
+        error_messages={
+            'required': 'La confirmation du mot de passe est obligatoire.',
+            'blank': 'La confirmation du mot de passe est obligatoire.',
+        },
+    )
+
+    def validate(self, attrs):
+        user = self.context.get('user')
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError({
+                'confirm_password': 'Les deux mots de passe ne correspondent pas.',
+            })
+        if attrs['new_password'] == attrs['current_password']:
+            raise serializers.ValidationError({
+                'new_password': "Le nouveau mot de passe doit être différent de l'ancien.",
+            })
+        try:
+            validate_password(attrs['new_password'], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'new_password': list(exc.messages)})
+        return attrs
+
+
 class MesDemandesSerializer(serializers.ModelSerializer):
     prestation_libelle = serializers.CharField(source='get_prestation_display', read_only=True)
 

@@ -182,3 +182,57 @@ class Step9AdminApiTests(TestCase):
         eq_resp = self.api.get('/api/v1/admin/equipe/')
         self.assertEqual(eq_resp.status_code, 200)
         self.assertTrue(len(eq_resp.json()) >= 2)
+
+        # Filtre assignee_a=me
+        mine_resp = self.api.get('/api/v1/admin/demandes/?assignee_a=me')
+        self.assertEqual(mine_resp.status_code, 200)
+        self.assertEqual(len(mine_resp.json()['results']), 1)
+
+        # Échange commercial
+        ech_resp = self.api.post(
+            f'/api/v1/admin/demandes/{self.demande.pk}/echanges/',
+            {'canal': 'whatsapp', 'resume': 'Client intéressé par 500 exemplaires.'},
+            format='json',
+        )
+        self.assertEqual(ech_resp.status_code, 201)
+        self.assertEqual(len(ech_resp.json()['echanges']), 1)
+
+        # Proposition commerciale : création + changement statut + suppression
+        prop_resp = self.api.post(
+            f'/api/v1/admin/demandes/{self.demande.pk}/propositions/',
+            {'titre': 'Devis v1', 'montant_fcfa': 450000, 'statut': 'brouillon'},
+            format='json',
+        )
+        self.assertEqual(prop_resp.status_code, 201)
+        prop_id = prop_resp.json()['propositions'][0]['id']
+        prop_patch = self.api.patch(
+            f'/api/v1/admin/demandes/{self.demande.pk}/propositions/{prop_id}/',
+            {'statut': 'envoyee'},
+            format='json',
+        )
+        self.assertEqual(prop_patch.status_code, 200)
+        self.assertEqual(prop_patch.json()['propositions'][0]['statut'], 'envoyee')
+
+        # Rappel commercial : création + marquer effectué + suppression
+        rap_resp = self.api.post(
+            f'/api/v1/admin/demandes/{self.demande.pk}/rappels/',
+            {'date_rappel': '2026-12-30T10:00:00Z', 'motif': 'Relancer pour signature'},
+            format='json',
+        )
+        self.assertEqual(rap_resp.status_code, 201)
+        rap_id = rap_resp.json()['rappels'][0]['id']
+        rap_patch = self.api.patch(
+            f'/api/v1/admin/demandes/{self.demande.pk}/rappels/{rap_id}/',
+            {'effectue': True},
+            format='json',
+        )
+        self.assertEqual(rap_patch.status_code, 200)
+        self.assertTrue(rap_patch.json()['rappels'][0]['effectue'])
+        self.assertEqual(
+            self.api.delete(f'/api/v1/admin/demandes/{self.demande.pk}/rappels/{rap_id}/').status_code,
+            200,
+        )
+        self.assertEqual(
+            self.api.delete(f'/api/v1/admin/demandes/{self.demande.pk}/propositions/{prop_id}/').status_code,
+            200,
+        )
