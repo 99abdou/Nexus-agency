@@ -9,5 +9,5 @@ export function getApiBaseUrl(): string {
   if (nodeEnv?.NEXT_PUBLIC_NEXUS_API_URL) {
     return nodeEnv.NEXT_PUBLIC_NEXUS_API_URL.replace(/\/$/, '');
   }
-  return 'http://127.0.0.1:8000/api/v1';
+  return 'https://nexus-agency-1.onrender.com/api/v1';
 }
